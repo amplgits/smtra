@@ -11,8 +11,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Smart Tracker">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="icon" id="linkIcon" href="data:,">
-<link rel="apple-touch-icon" id="linkApple" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" id="linkIcon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script>
 /* Apply the saved theme before first paint. Light is the default (OS preference is ignored on purpose). */
 try { document.documentElement.dataset.theme = localStorage.getItem('st_theme') === 'dark' ? 'dark' : 'light'; } catch (e) {}
@@ -1909,7 +1911,7 @@ function installGuide() {
   const body = $('#insBody'); body.replaceChildren();
   if (IS_IOS) body.append(step('share', '1 · Tap the Share button', 'In Safari, tap the Share icon at the bottom (or top) of the screen.'), step('plus', '2 · Add to Home Screen', 'Scroll the menu and choose “Add to Home Screen”.'), step('check', '3 · Tap Add', 'Smart Tracker now opens full-screen like a native app.'));
   else if (IS_MAC_SAFARI) body.append(step('dock', '1 · Open the File menu', 'In Safari choose File → Add to Dock…'), step('check', '2 · Confirm', 'Smart Tracker appears in your Dock and launches in its own window.'));
-  else body.append(step('install', 'Use your browser’s install option', 'Open the browser menu and choose “Install app” (Chrome / Edge) or “Add to Home screen” (Android). On Windows and Linux, look for the install icon in the address bar.'));
+  else body.append(step('install', '1 · Open the browser menu (⋮)', 'On Android Chrome, Edge or Samsung Internet, tap the ⋮ / ≡ menu. Open the page in the browser itself, not inside WhatsApp or another app.'), step('plus', '2 · Choose “Install app”', 'Pick “Install app” (not “Add to Home screen” shortcut). On Windows / Mac / Linux, use the install icon at the right of the address bar.'), step('check', '3 · Tap Install', 'Smart Tracker is installed with its own icon, opens full-screen and appears in your app drawer.'));
   upEl('installDlg').showModal();
 }
 async function onInstallClick() {
@@ -1920,24 +1922,12 @@ async function onInstallClick() {
   } else installGuide();
 }
 
-async function setupPWA() {
-  try {
-    $('#linkIcon').type = 'image/svg+xml'; $('#linkIcon').href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoMarkup('fav'));
-    const [a192, a512, m192, m512, a180] = await Promise.all([svgToPng(iconMarkup(false), 192), svgToPng(iconMarkup(false), 512), svgToPng(iconMarkup(true), 192), svgToPng(iconMarkup(true), 512), svgToPng(iconMarkup(false), 180)]);
-    $('#linkApple').href = a180;
-    if (/^https?:$/.test(location.protocol)) {
-      const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-      const manifest = {
-        name: 'Smart Tracker', short_name: 'Smart Tracker', description: 'Review delegated tasks, mark them Keep In or Remove from Smart Office, add SM Sir’s remarks and download Excel reports.',
-        id: base, start_url: base, scope: base, display: 'standalone', orientation: 'any', background_color: '#0b1030', theme_color: '#6d3bff', categories: ['productivity', 'business'],
-        icons: [{ src: a192, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: a512, sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: m192, sizes: '192x192', type: 'image/png', purpose: 'maskable' }, { src: m512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }]
-      };
-      document.head.append(h('link', { rel: 'manifest', href: URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })) }));
-    }
-  } catch (e) { /* icons are cosmetic */ }
-  // Optional offline support: only if sw.js was deployed next to index.html
+function setupPWA() {
+  // The manifest (manifest.webmanifest), icons and service worker are real files next to index.html:
+  // Chrome / Edge / Samsung Internet need exactly that to install Smart Tracker as a real app (WebAPK), not a shortcut.
+  try { $('#linkIcon').type = 'image/svg+xml'; $('#linkIcon').href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoMarkup('fav')); } catch (e) { /* cosmetic */ }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    fetch('sw.js', { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) navigator.serviceWorker.register('sw.js').catch(() => {}); }).catch(() => {});
+    navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; refreshInstallBtn(); });
