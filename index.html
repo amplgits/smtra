@@ -225,7 +225,6 @@ svg { display: block; }
 .btn-primary::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; pointer-events: none; }
 @keyframes sheen { 0%, 60% { left: -60%; } 100% { left: 140%; } }
 .btn-keep { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
-.btn-both { color: #fff; background: var(--grad-primary); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-rem { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-ghost { background: transparent; box-shadow: none; border-color: var(--line); }
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 12px; }
@@ -573,6 +572,52 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   .blob { animation: none !important; } .card::before, .orbit { animation: none !important; }
 }
+/* ---------- View toggle + grid (table) view ---------- */
+.resultbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.resultbar .resultline { flex: 1 1 auto; }
+.viewseg { padding: 3px; border-radius: 14px; flex: none; }
+.viewseg button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.viewseg .ico { width: 16px; height: 16px; }
+.tblwrap { position: relative; z-index: 2; margin-top: 18px; border-radius: 22px; border: 1px solid var(--stroke); box-shadow: var(--sh-2);
+  background: linear-gradient(150deg, var(--card-a), var(--card-b)); overflow: auto; max-height: calc(100dvh - 150px); min-height: 160px; overscroll-behavior: contain; }
+.tbl { width: 100%; min-width: 780px; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.tbl th { position: sticky; top: 0; z-index: 3; text-align: left; padding: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint);
+  background: var(--glass-strong); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.trow { cursor: pointer; --st: var(--idle-ring); }
+.trow[data-status="keep"] { --st: var(--keep-ring); } .trow[data-status="remove"] { --st: var(--rem-ring); }
+.trow td:first-child { box-shadow: inset 4px 0 0 var(--st); }
+.trow:hover td { background: var(--accent-soft); }
+.trow:focus-visible { outline-offset: -3px; }
+.trow.leaving td { opacity: 0; transition: opacity .4s var(--ease); }
+.trow.flash td { animation: rowflash .9s ease-out; }
+@keyframes rowflash { from { background: color-mix(in srgb, var(--st) 38%, transparent); } }
+.c-st { width: 60px; }
+.sdot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--st); border: 2px solid var(--st);
+  background: linear-gradient(145deg, var(--card-a), var(--card-b)); box-shadow: var(--sh-1); }
+.sdot .ico { width: 16px; height: 16px; }
+.tbl .chip { white-space: nowrap; }
+.c-name { min-width: 220px; max-width: 440px; }
+.c-name .nm { font-family: var(--font-display); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.c-due { white-space: nowrap; }
+.c-name .sub { display: none; font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.c-name .badges { margin-bottom: 4px; } .c-name .badges:empty { display: none; }
+.c-act { white-space: nowrap; width: 1%; text-align: right; }
+.racts { display: flex; gap: 6px; justify-content: flex-end; }
+.rbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border-radius: 11px; border: 1px solid var(--stroke); font-weight: 600; font-size: 12.5px;
+  background: linear-gradient(180deg, var(--glass-strong), var(--glass)); box-shadow: var(--sh-1); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.rbtn:hover { transform: translateY(-1px); box-shadow: var(--sh-2); } .rbtn:active { transform: scale(.96); }
+.rbtn .ico { width: 15px; height: 15px; }
+.rbtn.keep { color: var(--keep); } .rbtn.rem { color: var(--rem); } .rbtn.note { color: var(--accent); }
+.rbtn.keep.on { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+.rbtn.rem.on { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+.rbtn .rc { font-variant-numeric: tabular-nums; }
+.detail-host { list-style: none; margin: 0; padding: 0; }
+@media (max-width: 640px) {
+  .c-opt { display: none; } .c-name { min-width: 0; } .c-name .sub { display: block; } .tbl { min-width: 0; table-layout: auto; } .rbtn .lbl { display: none; } .rbtn { padding: 0 9px; }
+  .tbl td, .tbl th { padding: 9px 8px; } .c-st { width: 46px; } .tblwrap { max-height: calc(100dvh - 120px); border-radius: 18px; }
+}
+
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .noanim .cell { animation: none; }
 .badge-n { background: var(--grad-primary); color: #fff; border-radius: 20px; font-size: 12px; padding: 0 8px; min-width: 22px; text-align: center; }
@@ -646,7 +691,6 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
     <div class="panel reports">
       <h2>Reports</h2>
       <div class="row">
-        <button class="btn btn-both" id="btnDlBoth" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Both Reports</span><span class="count" id="cBoth">0</span></button>
         <button class="btn btn-keep" id="btnDlKeep" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Smart Office Report</span><span class="count" id="cKeep">0</span></button>
         <button class="btn btn-rem" id="btnDlRem" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Remove Report</span><span class="count" id="cRem">0</span></button>
         <label class="chk"><input type="checkbox" id="chkApply"> Apply current filters</label>
@@ -693,7 +737,13 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
         <div class="filter-foot"><button class="btn btn-primary" id="fApply" type="button">Show results</button></div>
       </div>
     </div>
-    <div class="resultline" id="resultLine" aria-live="polite"></div>
+    <div class="resultbar">
+      <div class="resultline" id="resultLine" aria-live="polite"></div>
+      <div class="seg viewseg" id="viewToggle" role="group" aria-label="Task view">
+        <button type="button" data-view="cards" aria-pressed="true"><span class="ico" data-i="cards"></span>Cards</button>
+        <button type="button" data-view="grid" aria-pressed="false"><span class="ico" data-i="table"></span>Grid</button>
+      </div>
+    </div>
   </section>
   <div id="fBackdrop"></div>
 
@@ -701,6 +751,16 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
   <div class="skel-grid" id="skel" hidden></div>
   <div class="state" id="state" hidden></div>
   <ul class="grid" id="grid" aria-label="Tasks"></ul>
+  <div class="tblwrap" id="tblWrap" hidden>
+    <table class="tbl" id="tbl" aria-label="Tasks table">
+      <thead><tr>
+        <th class="c-st">Status</th><th>Task Name</th><th class="c-opt">Start Date</th><th class="c-due c-opt">Due Date</th><th class="c-opt">Category</th>
+        <th class="c-opt">Assign To</th><th class="c-opt">Stage</th><th class="c-opt">Priority</th><th class="c-act">Actions</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="tblSentinel"></div>
+  </div>
   <div id="sentinel"></div>
 </main>
 
@@ -747,6 +807,14 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
     </div>
 
     <div class="sheet-foot" id="upFoot"></div>
+  </div>
+</dialog>
+
+<!-- Task detail popup (grid view) -->
+<dialog id="detailDlg" aria-label="Task details">
+  <div class="sheet" style="max-width:660px;margin:auto;padding:14px">
+    <div class="sheet-head"><h2>Task details</h2><button class="btn xbtn" id="detailClose" type="button" aria-label="Close"><span class="ico" data-i="close"></span></button></div>
+    <ul class="detail-host" id="detailHost"></ul>
   </div>
 </dialog>
 
@@ -937,7 +1005,9 @@ const ICONS = {
   sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  dock: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'
+  dock: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  cards: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16"/>'
 };
 const icoHTML = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const ico = (n, cls = '') => h('span', { class: 'ico ' + cls, html: icoHTML(n) });
@@ -1005,7 +1075,10 @@ const S = {
   cardEls: new Map(),          // id -> <li>
   loaded: false, loadFailed: false, offline: false, syncing: false,
   since: 0, lastSyncAt: 0, deferredRender: false,
-  plan: null, uploading: false
+  plan: null, uploading: false,
+  view: (() => { try { return localStorage.getItem('st_view') === 'grid' ? 'grid' : 'cards'; } catch (e) { return 'cards'; } })(),
+  rowEls: new Map(),           // id -> <tr> (grid view)
+  detailId: null               // task id shown in the detail popup (grid view)
 };
 const configured = () => /^https:\/\/script\.google(usercontent)?\.com\//.test(CONFIG.API_URL) || /^https?:\/\/(localhost|127\.0\.0\.1)/.test(CONFIG.API_URL);
 
@@ -1267,7 +1340,7 @@ function counts() { const c = { all: 0, unmarked: 0, keep: 0, remove: 0 }; S.tas
 function updateChrome() {
   const c = counts();
   animateNumber($('#vTotal'), c.all); animateNumber($('#vUn'), c.unmarked); animateNumber($('#vKeep'), c.keep); animateNumber($('#vRem'), c.remove);
-  $('#dTotal').textContent = c.all; $('#cKeep').textContent = c.keep; $('#cRem').textContent = c.remove; $('#cBoth').textContent = c.keep + c.remove;
+  $('#dTotal').textContent = c.all; $('#cKeep').textContent = c.keep; $('#cRem').textContent = c.remove;
   const C = 2 * Math.PI * 62, tot = c.all || 1;
   const lu = C * c.unmarked / tot, lk = C * c.keep / tot, lr = C * c.remove / tot;
   [['dU', 0, lu], ['dK', lu, lk], ['dR', lu + lk, lr]].forEach(([id, off, len]) => {
@@ -1357,11 +1430,19 @@ function clearFilters() {
 /* --- main render --- */
 function render({ animate = true } = {}) {
   S.list = getFiltered();
-  const g = grid(); g.classList.toggle('noanim', !animate);
-  g.replaceChildren(); S.cardEls.clear(); S.rendered = 0;
+  const asGrid = S.view === 'grid', g = grid(), wrap = $('#tblWrap');
+  const keepRows = asGrid && !animate ? S.rendered : 0, keepTop = asGrid && !animate ? wrap.scrollTop : 0;
+  g.classList.toggle('noanim', !animate);
+  g.replaceChildren(); $('#tbody').replaceChildren(); S.cardEls.clear(); S.rowEls.clear(); S.rendered = 0;
+  if (S.detailId) { const li = $('#detailHost .cell'); if (li) S.cardEls.set(S.detailId, li); }   // keep the open popup live
   updateChrome();
   const hideGrid = updateState();
-  if (!hideGrid) { renderChunk(); fillViewport(); }
+  g.hidden = asGrid; wrap.hidden = !asGrid || hideGrid;
+  if (!hideGrid) {
+    renderChunk();
+    if (keepRows) { while (S.rendered < Math.min(keepRows, S.list.length)) renderChunk(); wrap.scrollTop = keepTop; }
+    fillViewport();
+  }
   if (S.deferredRender) S.deferredRender = false;
 }
 function orbHTML() { return `<div class="orb" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i><div class="sphere"><span class="ico">${icoHTML('upload')}</span></div></div>`; }
@@ -1390,11 +1471,21 @@ function updateState() {
 }
 
 function renderChunk() {
+  if (S.view === 'grid') {
+    const tb = $('#tbody'), end = Math.min(S.list.length, S.rendered + 60), frag = document.createDocumentFragment();
+    for (let i = S.rendered; i < end; i++) { const tr = createRow(S.list[i]); S.rowEls.set(S.list[i].id, tr); frag.append(tr); }
+    tb.append(frag); S.rendered = end; return;
+  }
   const g = grid(), end = Math.min(S.list.length, S.rendered + CONFIG.CHUNK), frag = document.createDocumentFragment(), start = S.rendered;
   for (let i = start; i < end; i++) { const li = createCell(S.list[i], i - start); S.cardEls.set(S.list[i].id, li); frag.append(li); }
   g.append(frag); S.rendered = end;
 }
 function fillViewport() {
+  if (S.view === 'grid') {
+    const w = $('#tblWrap'), s = $('#tblSentinel');
+    for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < w.getBoundingClientRect().bottom + 500; n++) renderChunk();
+    return;
+  }
   const s = $('#sentinel');
   for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < innerHeight + 700; n++) renderChunk();
 }
@@ -1419,12 +1510,12 @@ const statusLabel = s => s === 'keep' ? 'Kept in Smart Office' : s === 'remove' 
 const statusIcon = s => s === 'keep' ? 'check' : s === 'remove' ? 'x' : 'clock';
 const changedSinceMarked = t => statusOf(t) !== 'unmarked' && t.changeType === 'updated' && (t.dataChangedAt || 0) > (t.statusUpdatedAt || 0);
 
-function badgesFor(t) {
+function badgesFor(t, skipStatus) {
   const out = [], s = statusOf(t), isLatest = S.meta.lastUploadId && t.lastChangedUploadId === S.meta.lastUploadId;
   if (isLatest && t.changeType === 'new') out.push(h('span', { class: 'badge new' }, ico('sparkle'), 'New'));
   if (isLatest && t.changeType === 'updated') out.push(h('span', { class: 'badge upd' }, ico('refresh'), 'Updated'));
-  if (s === 'keep') out.push(h('span', { class: 'badge st-keep' }, ico('check'), 'Keep'));
-  if (s === 'remove') out.push(h('span', { class: 'badge st-rem' }, ico('x'), 'Remove'));
+  if (!skipStatus && s === 'keep') out.push(h('span', { class: 'badge st-keep' }, ico('check'), 'Keep'));
+  if (!skipStatus && s === 'remove') out.push(h('span', { class: 'badge st-rem' }, ico('x'), 'Remove'));
   if (changedSinceMarked(t)) out.push(h('span', { class: 'badge chg', title: 'This task was modified by a later upload, after you marked it' }, ico('alert'), 'Changed since marked'));
   return out;
 }
@@ -1481,6 +1572,7 @@ function createCell(t, i) {
 
 /** Update only what a status/remark change touches (keeps open state, tilt and animations intact). */
 function patchCard(t) {
+  patchRow(t);
   const li = S.cardEls.get(t.id); if (!li) return;
   const card = $('.card', li), s = statusOf(t);
   card.dataset.status = s;
@@ -1493,10 +1585,10 @@ function patchCard(t) {
 }
 
 /* --- interactions on the grid (event delegation) --- */
-function initGrid() {
-  const g = grid();
-  g.addEventListener('click', e => {
-    const a = e.target.closest('[data-act]'); if (!a || !g.contains(a)) return;
+/** Click / keyboard / draft handling shared by the card list and the detail popup. */
+function bindCardEvents(root) {
+  root.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (!a || !root.contains(a)) return;
     const li = a.closest('.cell'), id = li && li.dataset.id; if (!id) return;
     switch (a.dataset.act) {
       case 'toggle': toggleCard(id); break;
@@ -1507,13 +1599,18 @@ function initGrid() {
       case 'more': { const v = $('.clamp, .v', a.parentElement), open = a.getAttribute('aria-expanded') === 'true'; $('.v', a.parentElement).classList.toggle('clamp', open); a.setAttribute('aria-expanded', String(!open)); a.textContent = open ? 'Show more' : 'Show less'; break; }
     }
   });
-  g.addEventListener('keydown', e => {
+  root.addEventListener('keydown', e => {
     const li = e.target.closest('.cell'); if (!li) return;
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('summary')) { e.preventDefault(); toggleCard(li.dataset.id); }
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.tagName === 'TEXTAREA') { e.preventDefault(); addRemark(li.dataset.id); }
   });
-  g.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const li = e.target.closest('.cell'); if (li) S.drafts.set(li.dataset.id, e.target.value); } });
-  g.addEventListener('focusout', () => { if (S.deferredRender) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === 'TEXTAREA')) render({ animate: false }); }, 50); });
+  root.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const li = e.target.closest('.cell'); if (li) S.drafts.set(li.dataset.id, e.target.value); } });
+  root.addEventListener('focusout', () => { if (S.deferredRender) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === 'TEXTAREA')) render({ animate: false }); }, 50); });
+}
+
+function initGrid() {
+  const g = grid();
+  bindCardEvents(g); bindCardEvents($('#detailHost')); initTable();
 
   /* 3-D pointer tilt (mouse only; calmer on an open card) */
   let tiltEl = null, last = null, raf = 0;
@@ -1536,6 +1633,7 @@ function initGrid() {
 
 function cardOf(id) { const li = S.cardEls.get(id); return li ? $('.card', li) : null; }
 function toggleCard(id) {
+  if (S.detailId === id) return;
   const card = cardOf(id); if (!card) return;
   const open = !S.open.has(id);
   open ? S.open.add(id) : S.open.delete(id);
@@ -1552,6 +1650,79 @@ function setTab(id, tab) {
   if (tab === 'remarks') { paintRemarks(id); if (!S.remarks.has(id)) loadRemarks(id); if (CAN_HOVER.matches) $('textarea', card).focus({ preventScroll: true }); }
 }
 
+/* --- grid (table) view --- */
+function createRow(t) {
+  const id = t.id, s = statusOf(t), prio = String(t.priority || '').trim(), stage = String(t.stage || '').trim();
+  return h('tr', { class: 'trow', tabindex: '0', dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') },
+    h('td', { class: 'c-st' }, h('span', { class: 'sdot', title: statusLabel(s) }, ico(statusIcon(s)))),
+    h('td', { class: 'c-name' }, h('div', { class: 'badges' }, ...badgesFor(t, true)), h('div', { class: 'nm', text: trimOr(t.name, 'Untitled task') }), h('div', { class: 'sub', text: trimOr(t.assignTo) + ' · Due ' + trimOr(isoToDMY(t.dueISO) || t.dueDate) })),
+    h('td', { class: 'c-opt', text: trimOr(isoToDMY(t.startISO) || t.startDate) }),
+    h('td', { class: 'c-due c-opt', text: trimOr(isoToDMY(t.dueISO) || t.dueDate) }),
+    h('td', { class: 'c-opt' }, chipFor('', trimOr(t.category))),
+    h('td', { class: 'c-opt', text: trimOr(t.assignTo) }),
+    h('td', { class: 'c-opt' }, stage ? chipFor(stageKind(stage), stage) : '—'),
+    h('td', { class: 'c-opt' }, prio ? chipFor(prioKind(prio), prio) : '—'),
+    h('td', { class: 'c-act' }, h('div', { class: 'racts' },
+      h('button', { class: 'rbtn keep' + (s === 'keep' ? ' on' : ''), type: 'button', dataset: { act: 'keep' }, 'aria-pressed': String(s === 'keep'), title: 'Keep In Smart Office' }, ico('check'), h('span', { class: 'lbl', text: 'Keep' })),
+      h('button', { class: 'rbtn rem' + (s === 'remove' ? ' on' : ''), type: 'button', dataset: { act: 'remove' }, 'aria-pressed': String(s === 'remove'), title: 'Remove from Smart Office' }, ico('x'), h('span', { class: 'lbl', text: 'Remove' })),
+      h('button', { class: 'rbtn note', type: 'button', dataset: { act: 'remarks' }, title: 'SM Sir’s remarks' }, ico('note'), h('span', { class: 'rc', text: t.smRemarkCount || 0 })))));
+}
+function patchRow(t) {
+  const tr = S.rowEls.get(t.id); if (!tr) return;
+  const s = statusOf(t); tr.dataset.status = s;
+  const dot = $('.sdot', tr); dot.title = statusLabel(s); dot.replaceChildren(ico(statusIcon(s)));
+  $('.c-name .badges', tr).replaceChildren(...badgesFor(t, true));
+  const k = $('.rbtn.keep', tr), r = $('.rbtn.rem', tr);
+  k.classList.toggle('on', s === 'keep'); k.setAttribute('aria-pressed', String(s === 'keep'));
+  r.classList.toggle('on', s === 'remove'); r.setAttribute('aria-pressed', String(s === 'remove'));
+  $('.rc', tr).textContent = t.smRemarkCount || 0;
+}
+function rowFx(id, kind, btn) {
+  const tr = S.rowEls.get(id); if (!tr || RM.matches) return;
+  tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); setTimeout(() => tr.classList.remove('flash'), 950);
+  if (kind !== 'unmarked' && btn) { const b = btn.getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top + b.height / 2, kind, 24); }
+}
+function openDetail(id, tab = 'details') {
+  const t = S.tasks.get(id); if (!t) return;
+  if (S.detailId && S.detailId !== id) onDetailClosed();
+  S.open.add(id); S.tab.set(id, tab); S.detailId = id;
+  const li = createCell(t, 0); li.style.animation = 'none';
+  S.cardEls.set(id, li); $('#detailHost').replaceChildren(li);
+  const d = upEl('detailDlg'); if (!d.open) d.showModal();
+  if (tab === 'remarks' && CAN_HOVER.matches) setTimeout(() => { const ta = $('textarea', li); if (ta) ta.focus({ preventScroll: true }); }, 420);
+}
+function onDetailClosed() {
+  const id = S.detailId; if (!id) return;
+  S.open.delete(id); S.detailId = null;
+  const li = S.cardEls.get(id); if (li && li.closest('#detailHost')) S.cardEls.delete(id);
+  $('#detailHost').replaceChildren();
+  if (S.deferredRender) render({ animate: false });
+}
+function initTable() {
+  const tb = $('#tbody'), dlg = upEl('detailDlg');
+  tb.addEventListener('click', e => {
+    const tr = e.target.closest('tr.trow'); if (!tr) return;
+    const id = tr.dataset.id, a = e.target.closest('[data-act]');
+    if (a && (a.dataset.act === 'keep' || a.dataset.act === 'remove')) setStatus(id, a.dataset.act, a);
+    else if (a && a.dataset.act === 'remarks') openDetail(id, 'remarks');
+    else openDetail(id, 'details');
+  });
+  tb.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('trow')) { e.preventDefault(); openDetail(e.target.dataset.id, 'details'); } });
+  new IntersectionObserver(() => { if (S.view === 'grid') fillViewport(); }, { root: $('#tblWrap'), rootMargin: '400px' }).observe($('#tblSentinel'));
+  $('#detailClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', onDetailClosed);
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+}
+function paintViewToggle() {
+  $$('#viewToggle button').forEach(b => { const on = b.dataset.view === S.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+function setView(v) {
+  if (S.view === v) return;
+  S.view = v; try { localStorage.setItem('st_view', v); } catch (e) { /* private mode */ }
+  if (v !== 'grid' && upEl('detailDlg').open) upEl('detailDlg').close();
+  paintViewToggle(); render({ animate: true });
+}
+
 /* ===== 9. STATUS + REMARKS ============================================== */
 const offlineGuard = () => { if (!navigator.onLine) { toast({ kind: 'err', title: 'You’re offline', text: 'Reconnect to make changes.' }); return true; } return false; };
 
@@ -1563,6 +1734,7 @@ function setStatus(id, which, btn) {
   S.pending.add(id);
   patchCard(t); updateChrome();
   const card = cardOf(id); if (card) fxStatus(card, target, btn);
+  rowFx(id, target, btn);
   leaveIfFiltered(id);
   const run = async () => {
     try {
@@ -1580,7 +1752,7 @@ function setStatus(id, which, btn) {
   p.finally(() => { if (S.chains.get(id) === p) { S.chains.delete(id); S.pending.delete(id); } saveCache(); });
 }
 function leaveIfFiltered(id) {
-  const t = S.tasks.get(id), li = S.cardEls.get(id);
+  const t = S.tasks.get(id), li = S.view === 'grid' ? S.rowEls.get(id) : S.cardEls.get(id);
   if (!t || !li || matches(t)) return;
   setTimeout(() => { li.classList.add('leaving'); setTimeout(() => { const cur = S.tasks.get(id); if (cur && !matches(cur)) render({ animate: false }); }, 460); }, 900);
 }
@@ -1749,7 +1921,7 @@ function initUpload() {
  * Plain sheet, identical in layout to the uploaded Delegated Task export:
  *   rows 1-3 merged + bold + centred (title / blank / "Print Date …"), row 4 bold headers, data from row 5,
  *   thin borders only - no fill colours, no filter, no frozen panes, no wrapping, original column widths.
- * The only additions: the last column "SM Sir's last remark", and - in the combined Both file only - "Smart Office Status".
+ * The only addition is the last column "SM Sir's last remark".
  * Print Date (row 3) is always the moment of download. */
 const REPORT_WIDTHS = { stage: 11.11, name: 44.05, description: 255, meetingNo: 25.57, priority: 9.14, startDate: 11.83, dueDate: 11.83, category: 10.93, assignTo: 22.23, coordinator: 22.23, lastRemarks: 255 };
 const REPORT_LABEL = { keep: 'Keep In Smart Office', remove: 'Remove from Smart Office' };
@@ -1760,15 +1932,15 @@ function reportTasks(status) {
   return tasks.sort(SORTS[S.filters.sort] || SORTS['due-asc']);
 }
 
-/** Builds one workbook. `combined` = true adds a last "Smart Office Status" column (used when Keep + Remove share one file). */
-async function buildReport(tasks, { combined = false, fileTag = 'Keep' } = {}) {
+/** Builds one plain workbook from the given tasks. */
+async function buildReport(tasks, { fileTag = 'Keep' } = {}) {
   let cols = asArray(S.meta.columns).filter(c => c && c.header && c.key);
   if (!cols.length) cols = KNOWN.map(k => ({ header: k.label, key: k.key }));
-  const LAST = "SM Sir's last remark", STATUS_COL = 'Smart Office Status', n = cols.length + 1 + (combined ? 1 : 0);
+  const LAST = "SM Sir's last remark", n = cols.length + 1;
   const THIN = { style: 'thin' }, BORDER = { top: THIN, left: THIN, bottom: THIN, right: THIN };
   const wb = new ExcelJS.Workbook(); wb.creator = 'Smart Tracker'; wb.created = new Date();
   const ws = wb.addWorksheet('Sheet1');                                   // no frozen panes, no filter
-  ws.columns = [...cols.map(c => ({ width: REPORT_WIDTHS[c.key] || 18 })), { width: 60 }, ...(combined ? [{ width: 26 }] : [])];
+  ws.columns = [...cols.map(c => ({ width: REPORT_WIDTHS[c.key] || 18 })), { width: 60 }];
   // rows 1-3: same three header lines as the uploaded file; the print date is the moment of download
   const top = [S.meta.reportTitle || 'Delegated Task (All Task)', '', 'Print Date ' + fmtPrintDate(Date.now())];
   top.forEach((text, i) => {
@@ -1777,14 +1949,13 @@ async function buildReport(tasks, { combined = false, fileTag = 'Keep' } = {}) {
     const cell = ws.getCell(r, 1); cell.value = text; cell.font = { name: 'Calibri', size: 11, bold: true }; cell.alignment = { horizontal: 'center' };
   });
   // row 4: bold headers, thin border, no fill
-  [...cols.map(c => c.header), LAST, ...(combined ? [STATUS_COL] : [])].forEach((text, i) => {
+  [...cols.map(c => c.header), LAST].forEach((text, i) => {
     const cell = ws.getCell(4, i + 1); cell.value = text; cell.font = { name: 'Calibri', size: 11, bold: true }; cell.border = BORDER;
   });
   // rows 5+: original raw values as text, thin border, nothing else
   tasks.forEach((t, k) => {
     const vals = cols.map(c => { const v = valueOf(t, c.key); return String(v == null ? '' : v); });
     vals.push(t.smLastRemark ? `${String(t.smLastRemark).replace(/\s*[\r\n]+\s*/g, ' ')} ( As On ${fmtDateTime24(t.smLastRemarkAt)} )` : '');
-    if (combined) vals.push(REPORT_LABEL[statusOf(t)] || '');
     vals.forEach((v, i) => { const cell = ws.getCell(5 + k, i + 1); cell.value = v; cell.font = { name: 'Calibri', size: 11 }; cell.border = BORDER; });
   });
   const buf = await wb.xlsx.writeBuffer();
@@ -1803,17 +1974,6 @@ async function exportReport(status, srcBtn) {
   const r = await buildReport(tasks, { fileTag: status === 'keep' ? 'Keep' : 'Remove' });
   saveBlob(r.blob, r.name);
   flyFile(srcBtn); toast({ kind: 'ok', title: 'Report downloaded', text: `${r.count} ${plural(r.count, 'task', 'tasks')} · ${label}` });
-}
-
-/** One click -> ONE Excel file holding every Keep In task first, then every Remove task (last column says which). */
-async function exportBoth(srcBtn) {
-  const keep = reportTasks('keep'), rem = reportTasks('remove'), tasks = [...keep, ...rem];
-  if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: 'No tasks are marked Keep or Remove' + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
-  try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
-  const r = await buildReport(tasks, { combined: true, fileTag: 'Both' });
-  saveBlob(r.blob, r.name);
-  flyFile(srcBtn);
-  toast({ kind: 'ok', title: 'Combined report downloaded', text: `${keep.length} · Keep In Smart Office   |   ${rem.length} · Remove from Smart Office` });
 }
 
 /* ===== 12. FX (particles, ripples, check marks, flying file) ============= */
@@ -2008,7 +2168,8 @@ async function boot() {
   initFilters(); initGrid(); initUpload();
   $('#themeToggle').addEventListener('click', toggleTheme);
   $('#btnUpload').addEventListener('click', openUpload);
-  $('#btnDlBoth').addEventListener('click', e => exportBoth(e.currentTarget));
+  $$('#viewToggle button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  paintViewToggle();
   $('#btnDlKeep').addEventListener('click', e => exportReport('keep', e.currentTarget));
   $('#btnDlRem').addEventListener('click', e => exportReport('remove', e.currentTarget));
   $('#btnInstall').addEventListener('click', onInstallClick);
