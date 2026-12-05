@@ -559,16 +559,16 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
   .filters { /* bottom sheet */
     display: grid; gap: 14px; align-content: start; position: fixed; z-index: 70; left: 0; right: 0; bottom: 0; max-height: 86dvh; overflow: auto;
     padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; border: 1px solid var(--stroke);
-    background: linear-gradient(150deg, var(--glass-strong), var(--card-b)); box-shadow: var(--sh-3); transform: translateY(105%); transition: transform .5s var(--ease);
+    background: linear-gradient(150deg, var(--glass-strong), var(--card-b)); box-shadow: var(--sh-3); transform: translateY(105%); visibility: hidden; transition: transform .5s var(--ease), visibility 0s linear .5s;
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   }
   [data-theme="dark"] .filters { background: linear-gradient(150deg, #1c2260, #10143a); }
-  .filters.open { transform: none; }
+  .filters.open { transform: none; visibility: visible; transition: transform .5s var(--ease), visibility 0s; }
   .filter-head, .filter-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .filter-head h3 { margin: 0; font-family: var(--font-display); font-size: 19px; }
   .filter-foot .btn { flex: 1; }
-  #fBackdrop { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(14,12,48,.5); opacity: 0; pointer-events: none; transition: opacity .4s; }
-  #fBackdrop.open { opacity: 1; pointer-events: auto; }
+  #fBackdrop { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(14,12,48,.5); opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .4s, visibility 0s linear .4s; }
+  #fBackdrop.open { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity .4s, visibility 0s; }
   .ms .pop-panel { position: static; width: 100%; max-width: none; margin-top: 8px; box-shadow: var(--sh-1); }
   .ms > .btn, .daterange input[type=date], .filters .field { width: 100%; }
   .daterange { align-items: stretch; } .daterange .seg { flex: 1 1 100%; } .daterange .seg button { flex: 1; justify-content: center; } .daterange label { flex: 1 1 140px; flex-direction: column; align-items: stretch; }
@@ -631,9 +631,8 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
 .rbtn.rem.on { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .rbtn .rc { font-variant-numeric: tabular-nums; }
 .detail-host { list-style: none; margin: 0; padding: 0; }
+
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-.noanim .cell { animation: none; }
-.badge-n { background: var(--grad-primary); color: #fff; border-radius: 20px; font-size: 12px; padding: 0 8px; min-width: 22px; text-align: center; }
 .noanim .cell { animation: none; }
 .badge-n { background: var(--grad-primary); color: #fff; border-radius: 20px; font-size: 12px; padding: 0 8px; min-width: 22px; text-align: center; }
 #upStage2 > * + * { margin-top: 12px; }
@@ -661,6 +660,11 @@ html.lite[data-theme="dark"] { --glass: rgba(24,30,70,.97); --glass-strong: #1b2
   --sh-1: 0 1px 3px rgba(0,0,0,.5); --sh-2: 0 3px 10px rgba(0,0,0,.55); --sh-3: 0 10px 26px rgba(0,0,0,.65); --inset: inset 0 1px 3px rgba(0,0,0,.5); }
 .lite *, .lite *::before, .lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lite #bgCanvas, .lite .b3, .lite .b4 { display: none; }
+/* phones: no fixed full-screen layer behind the page (it forces the whole page into one giant GPU layer); the gradient is painted once on the root */
+html.lite .bg { display: none; }
+html.lite body, html.lite[data-theme="dark"] body { background: transparent; }
+html.lite { background: linear-gradient(135deg, #e9e4ff 0%, #dff3ff 36%, #dcfbef 68%, #ffeede 100%); background-attachment: scroll; }
+html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #0c1236 38%, #08202f 72%, #12102e 100%); background-attachment: scroll; }
 .lite .blob { animation: none !important; will-change: auto; }
 .lite .hero, .lite .grid { perspective: none; }
 .lite .panel { transform-style: flat; }
