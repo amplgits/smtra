@@ -225,6 +225,7 @@ svg { display: block; }
 .btn-primary::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; pointer-events: none; }
 @keyframes sheen { 0%, 60% { left: -60%; } 100% { left: 140%; } }
 .btn-keep { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+.btn-both { color: #fff; background: var(--grad-primary); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-rem { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-ghost { background: transparent; box-shadow: none; border-color: var(--line); }
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 12px; }
@@ -645,6 +646,7 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
     <div class="panel reports">
       <h2>Reports</h2>
       <div class="row">
+        <button class="btn btn-both" id="btnDlBoth" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Both Reports</span><span class="count" id="cBoth">0</span></button>
         <button class="btn btn-keep" id="btnDlKeep" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Smart Office Report</span><span class="count" id="cKeep">0</span></button>
         <button class="btn btn-rem" id="btnDlRem" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Remove Report</span><span class="count" id="cRem">0</span></button>
         <label class="chk"><input type="checkbox" id="chkApply"> Apply current filters</label>
@@ -768,7 +770,7 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
 /* ===== 1. CONFIG ========================================================= */
 const CONFIG = {
   // Paste the Apps Script Web App URL (ends with /exec) between the quotes:
-  API_URL: 'https://script.google.com/macros/s/AKfycbwUGzJk3OGAhYdij--azItQKjT1ws-_mLtj-QIu6KfngUubFqOJhfAUaCrWAOlIffuSaw/exec',
+  API_URL: 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE',
   APP_NAME: 'Smart Tracker',
   POLL_MS: 50000,            // multi-device sync interval while the tab is visible
   BATCH_SIZE: 100,           // rows per upload request (server max is 150)
@@ -1261,7 +1263,7 @@ function counts() { const c = { all: 0, unmarked: 0, keep: 0, remove: 0 }; S.tas
 function updateChrome() {
   const c = counts();
   animateNumber($('#vTotal'), c.all); animateNumber($('#vUn'), c.unmarked); animateNumber($('#vKeep'), c.keep); animateNumber($('#vRem'), c.remove);
-  $('#dTotal').textContent = c.all; $('#cKeep').textContent = c.keep; $('#cRem').textContent = c.remove;
+  $('#dTotal').textContent = c.all; $('#cKeep').textContent = c.keep; $('#cRem').textContent = c.remove; $('#cBoth').textContent = c.keep + c.remove;
   const C = 2 * Math.PI * 62, tot = c.all || 1;
   const lu = C * c.unmarked / tot, lk = C * c.keep / tot, lr = C * c.remove / tot;
   [['dU', 0, lu], ['dK', lu, lk], ['dR', lu + lk, lr]].forEach(([id, off, len]) => {
@@ -1739,35 +1741,77 @@ function initUpload() {
 }
 
 /* ===== 11. EXCEL REPORTS ================================================= */
-async function exportReport(status, srcBtn) {
-  const label = status === 'keep' ? 'Keep In Smart Office' : 'Remove from Smart Office';
+/* ---------- Excel reports ----------
+ * Plain sheet, identical in layout to the uploaded Delegated Task export:
+ *   rows 1-3 merged + bold + centred (title / blank / "Print Date …"), row 4 bold headers, data from row 5,
+ *   thin borders only - no fill colours, no filter, no frozen panes, no wrapping, original column widths.
+ * The only addition is the last column "SM Sir's last remark". */
+const REPORT_WIDTHS = { stage: 11.11, name: 44.05, description: 255, meetingNo: 25.57, priority: 9.14, startDate: 11.83, dueDate: 11.83, category: 10.93, assignTo: 22.23, coordinator: 22.23, lastRemarks: 255 };
+const REPORT_LABEL = { keep: 'Keep In Smart Office', remove: 'Remove from Smart Office' };
+
+function reportTasks(status) {
   let tasks = [...S.tasks.values()].filter(t => statusOf(t) === status);
   if ($('#chkApply').checked) tasks = tasks.filter(t => matches(t, true));
-  if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: `No tasks are marked “${label}”` + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
-  tasks.sort(SORTS[S.filters.sort] || SORTS['due-asc']);
-  try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
+  return tasks.sort(SORTS[S.filters.sort] || SORTS['due-asc']);
+}
+
+async function buildReport(status, tasks) {
   let cols = asArray(S.meta.columns).filter(c => c && c.header && c.key);
   if (!cols.length) cols = KNOWN.map(k => ({ header: k.label, key: k.key }));
   const LAST = "SM Sir's last remark", n = cols.length + 1;
+  const THIN = { style: 'thin' }, BORDER = { top: THIN, left: THIN, bottom: THIN, right: THIN };
   const wb = new ExcelJS.Workbook(); wb.creator = 'Smart Tracker'; wb.created = new Date();
-  const ws = wb.addWorksheet(label, { views: [{ state: 'frozen', ySplit: 4 }] });
-  ws.mergeCells(1, 1, 1, n); ws.mergeCells(3, 1, 3, n);
-  Object.assign(ws.getCell(1, 1), { value: S.meta.reportTitle || 'Delegated Task (All Task)' }); ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: 'FF1B1F3B' } };
-  ws.getCell(3, 1).value = `Exported from Smart Tracker on ${fmtDateTime12(Date.now())} | Status: ${label} | Tasks: ${tasks.length}`; ws.getCell(3, 1).font = { italic: true, color: { argb: 'FF4F567A' } };
-  const hr = ws.getRow(4); hr.values = [...cols.map(c => c.header), LAST]; hr.height = 26;
-  hr.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }; });
-  const widths = { stage: 13, name: 40, description: 60, meetingNo: 22, priority: 10, startDate: 12, dueDate: 12, category: 14, assignTo: 22, coordinator: 22, lastRemarks: 70 };
-  ws.columns = [...cols.map(c => ({ width: widths[c.key] || 20 })), { width: 60 }];
-  tasks.forEach(t => {
-    const row = ws.addRow([...cols.map(c => { const v = valueOf(t, c.key); return String(v == null ? '' : v); }), t.smLastRemark ? `${t.smLastRemark}\n( As On ${fmtDateTime24(t.smLastRemarkAt)} )` : '']);
-    row.eachCell({ includeEmpty: true }, c => { c.alignment = { vertical: 'top', wrapText: true }; c.border = { top: { style: 'thin', color: { argb: 'FFD9DCF0' } }, bottom: { style: 'thin', color: { argb: 'FFD9DCF0' } }, left: { style: 'thin', color: { argb: 'FFD9DCF0' } }, right: { style: 'thin', color: { argb: 'FFD9DCF0' } } }; });
+  const ws = wb.addWorksheet('Sheet1');                                   // no frozen panes, no filter
+  ws.columns = [...cols.map(c => ({ width: REPORT_WIDTHS[c.key] || 18 })), { width: 60 }];
+  // rows 1-3: same three header lines as the uploaded file (title, blank, print date)
+  const top = [S.meta.reportTitle || 'Delegated Task (All Task)', '', 'Print Date ' + (S.meta.lastPrintDate || fmtDateTime12(Date.now()))];
+  top.forEach((text, i) => {
+    const r = i + 1; ws.mergeCells(r, 1, r, n);
+    for (let c = 1; c <= n; c++) ws.getCell(r, c).border = BORDER;
+    const cell = ws.getCell(r, 1); cell.value = text; cell.font = { name: 'Calibri', size: 11, bold: true }; cell.alignment = { horizontal: 'center' };
   });
-  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: n } };
+  // row 4: bold headers, thin border, no fill
+  [...cols.map(c => c.header), LAST].forEach((text, i) => {
+    const cell = ws.getCell(4, i + 1); cell.value = text; cell.font = { name: 'Calibri', size: 11, bold: true }; cell.border = BORDER;
+  });
+  // rows 5+: original raw values as text, thin border, nothing else
+  tasks.forEach((t, k) => {
+    const vals = cols.map(c => { const v = valueOf(t, c.key); return String(v == null ? '' : v); });
+    vals.push(t.smLastRemark ? `${String(t.smLastRemark).replace(/\s*[\r\n]+\s*/g, ' ')} ( As On ${fmtDateTime24(t.smLastRemarkAt)} )` : '');
+    vals.forEach((v, i) => { const cell = ws.getCell(5 + k, i + 1); cell.value = v; cell.font = { name: 'Calibri', size: 11 }; cell.border = BORDER; });
+  });
   const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `Smart_Office_${status === 'keep' ? 'Keep' : 'Remove'}_${fileStamp()}.xlsx` });
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  flyFile(srcBtn); toast({ kind: 'ok', title: 'Report downloaded', text: `${tasks.length} ${plural(tasks.length, 'task', 'tasks')} · ${label}` });
+  return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: `Smart_Office_${status === 'keep' ? 'Keep' : 'Remove'}_${fileStamp()}.xlsx`, count: tasks.length };
+}
+
+function saveBlob(blob, name) {
+  const a = h('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+async function exportReport(status, srcBtn) {
+  const label = REPORT_LABEL[status], tasks = reportTasks(status);
+  if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: `No tasks are marked “${label}”` + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
+  try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
+  const r = await buildReport(status, tasks);
+  saveBlob(r.blob, r.name);
+  flyFile(srcBtn); toast({ kind: 'ok', title: 'Report downloaded', text: `${r.count} ${plural(r.count, 'task', 'tasks')} · ${label}` });
+}
+
+/** One click -> both Excel files (Keep In + Remove from Smart Office). A status with no tasks is skipped. */
+async function exportBoth(srcBtn) {
+  const jobs = ['keep', 'remove'].map(status => ({ status, tasks: reportTasks(status) }));
+  const todo = jobs.filter(j => j.tasks.length), skipped = jobs.filter(j => !j.tasks.length);
+  if (!todo.length) { toast({ kind: 'info', title: 'Nothing to download', text: 'No tasks are marked Keep or Remove' + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
+  try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
+  const built = [];
+  for (const j of todo) built.push(await buildReport(j.status, j.tasks));
+  built.forEach((r, i) => setTimeout(() => saveBlob(r.blob, r.name), i * 600));   // small gap so browsers accept both downloads
+  flyFile(srcBtn);
+  toast({
+    kind: 'ok', title: built.length === 2 ? 'Both reports downloaded' : 'Report downloaded',
+    text: built.map((r, i) => `${r.count} · ${REPORT_LABEL[todo[i].status]}`).join('   |   ') + (skipped.length ? `   (${REPORT_LABEL[skipped[0].status]}: no tasks, skipped)` : '')
+  });
 }
 
 /* ===== 12. FX (particles, ripples, check marks, flying file) ============= */
@@ -1962,6 +2006,7 @@ async function boot() {
   initFilters(); initGrid(); initUpload();
   $('#themeToggle').addEventListener('click', toggleTheme);
   $('#btnUpload').addEventListener('click', openUpload);
+  $('#btnDlBoth').addEventListener('click', e => exportBoth(e.currentTarget));
   $('#btnDlKeep').addEventListener('click', e => exportReport('keep', e.currentTarget));
   $('#btnDlRem').addEventListener('click', e => exportReport('remove', e.currentTarget));
   $('#btnInstall').addEventListener('click', onInstallClick);
