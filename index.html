@@ -18,6 +18,19 @@
 <script>
 /* Apply the saved theme before first paint. Light is the default (OS preference is ignored on purpose). */
 try { document.documentElement.dataset.theme = localStorage.getItem('st_theme') === 'dark' ? 'dark' : 'light'; } catch (e) {}
+/* Performance classes, set before first paint (force lite with ?lite=1 or ?lite=0):
+   lite     = phones / touch screens / weak devices: no blur, no 3-D, no endless animations
+   compact  = narrow window (<= 1110px): compact grid rows
+   pgscroll = the page itself scrolls (no scroll box inside the page) = lite OR compact */
+try {
+  var d = document.documentElement, q = /[?&]lite=([01])/.exec(location.search), c = navigator.connection;
+  var weak = (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4;
+  var lite = q ? q[1] === '1' : (matchMedia('(hover: none), (pointer: coarse)').matches || innerWidth <= 860 || weak || !!(c && c.saveData));
+  var compact = innerWidth <= 1110;
+  if (lite) d.classList.add('lite');
+  if (compact) d.classList.add('compact');
+  if (lite || compact) d.classList.add('pgscroll');
+} catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -123,10 +136,10 @@ html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
   font-family: var(--font-ui); font-size: 15px; line-height: 1.5; color: var(--text);
-  background: linear-gradient(135deg, #e9e4ff 0%, #dff3ff 36%, #dcfbef 68%, #ffeede 100%) fixed;
+  background: #e9ecff;
   overflow-x: hidden; -webkit-font-smoothing: antialiased;
 }
-[data-theme="dark"] body { background: linear-gradient(135deg, #060917 0%, #0c1236 38%, #08202f 72%, #12102e 100%) fixed; }
+[data-theme="dark"] body { background: #090d26; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 svg { display: block; }
@@ -139,7 +152,9 @@ svg { display: block; }
 .ico.fill svg { fill: currentColor; stroke: none; }
 
 /* ---------- 3. Live background ---------- */
-.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict;
+  background: linear-gradient(135deg, #e9e4ff 0%, #dff3ff 36%, #dcfbef 68%, #ffeede 100%); }   /* the page gradient lives on this fixed layer: a `fixed` body background is re-painted on every scroll frame */
+[data-theme="dark"] .bg { background: linear-gradient(135deg, #060917 0%, #0c1236 38%, #08202f 72%, #12102e 100%); }
 .blob { position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%; will-change: transform; }
 .b1 { left: -18vmax; top: -22vmax; background: radial-gradient(circle at 40% 40%, rgba(139,112,255,.50), transparent 62%); animation: drift1 34s ease-in-out infinite alternate; }
 .b2 { right: -22vmax; top: -8vmax; background: radial-gradient(circle at 50% 50%, rgba(56,189,248,.42), transparent 62%); animation: drift2 40s ease-in-out infinite alternate; }
@@ -155,7 +170,7 @@ svg { display: block; }
 @keyframes drift4 { to { transform: translate3d(-14vmax, -12vmax, 0) scale(1.2); } }
 #bgCanvas, #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #bgCanvas { z-index: 0; }
-#fxCanvas { z-index: 90; }
+#fxCanvas { z-index: 90; display: none; }
 
 /* ---------- 4. Splash ---------- */
 #splash {
@@ -222,8 +237,9 @@ svg { display: block; }
 .btn[disabled] { opacity: .5; pointer-events: none; }
 .btn-primary { color: #fff; border-color: rgba(255,255,255,.35); background: var(--grad-primary); text-shadow: 0 1px 1px rgba(0,0,0,.25); overflow: hidden; }
 .btn-primary::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0) 55%); }
-.btn-primary::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; pointer-events: none; }
-@keyframes sheen { 0%, 60% { left: -60%; } 100% { left: 140%; } }
+.btn-primary::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; animation-play-state: paused; pointer-events: none; }
+.btn-primary:hover::before, .btn-primary:focus-visible::before { animation-play-state: running; }
+@keyframes sheen { 0%, 60% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(480%) skewX(-20deg); } }
 .btn-keep { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-rem { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-ghost { background: transparent; box-shadow: none; border-color: var(--line); }
@@ -578,33 +594,35 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
 .viewseg { padding: 3px; border-radius: 14px; flex: none; }
 .viewseg button { min-height: 34px; padding: 0 12px; font-size: 13px; }
 .viewseg .ico { width: 16px; height: 16px; }
+/* The grid is made of div rows on a CSS grid (not a <table>): rows that are off screen are skipped by the browser
+   so appending rows never re-lays-out the whole table and every row is an isolated layout island. */
 .tblwrap { position: relative; z-index: 2; margin-top: 18px; border-radius: 22px; border: 1px solid var(--stroke); box-shadow: var(--sh-2);
   background: linear-gradient(150deg, var(--card-a), var(--card-b)); overflow: auto; max-height: calc(100dvh - 150px); min-height: 160px; overscroll-behavior: contain; }
-.tbl { width: 100%; min-width: 780px; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
-.tbl th { position: sticky; top: 0; z-index: 3; text-align: left; padding: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint);
-  background: var(--glass-strong); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); white-space: nowrap; }
-.tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
-.trow { cursor: pointer; --st: var(--idle-ring); }
+.tbl { --cols: 68px minmax(180px, 3fr) 104px 104px minmax(80px, 1fr) minmax(100px, 1.3fr) 96px 72px 270px; min-width: 1074px; font-size: 13.5px; }
+.thead, .trow { display: grid; grid-template-columns: var(--cols); align-items: center; }
+.thead { position: sticky; top: 0; z-index: 3; background: var(--glass-strong); border-bottom: 1px solid var(--line); border-radius: 22px 22px 0 0;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.thead > div { padding: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+.trow { --st: var(--idle-ring); cursor: pointer; border-bottom: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--st);
+  contain: layout style; }
 .trow[data-status="keep"] { --st: var(--keep-ring); } .trow[data-status="remove"] { --st: var(--rem-ring); }
-.trow td:first-child { box-shadow: inset 4px 0 0 var(--st); }
-.trow:hover td { background: var(--accent-soft); }
+.trow > div { padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
+@media (hover: hover) { .trow:hover { background: var(--accent-soft); } }
 .trow:focus-visible { outline-offset: -3px; }
-.trow.leaving td { opacity: 0; transition: opacity .4s var(--ease); }
-.trow.flash td { animation: rowflash .9s ease-out; }
+.trow.leaving { opacity: 0; transition: opacity .4s var(--ease); }
+.trow.flash { animation: rowflash .9s ease-out; }
 @keyframes rowflash { from { background: color-mix(in srgb, var(--st) 38%, transparent); } }
-.c-st { width: 60px; }
 .sdot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--st); border: 2px solid var(--st);
   background: linear-gradient(145deg, var(--card-a), var(--card-b)); box-shadow: var(--sh-1); }
 .sdot .ico { width: 16px; height: 16px; }
 .tbl .chip { white-space: nowrap; }
-.c-name { min-width: 220px; max-width: 440px; }
 .c-name .nm { font-family: var(--font-display); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.c-due { white-space: nowrap; }
+.c-start, .c-due { white-space: nowrap; }
 .c-name .sub { display: none; font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
 .c-name .badges { margin-bottom: 4px; } .c-name .badges:empty { display: none; }
-.c-act { white-space: nowrap; width: 1%; text-align: right; }
+.c-act { text-align: right; }
 .racts { display: flex; gap: 6px; justify-content: flex-end; }
-.rbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border-radius: 11px; border: 1px solid var(--stroke); font-weight: 600; font-size: 12.5px;
+.rbtn { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border-radius: 11px; border: 1px solid var(--stroke); font-weight: 600; font-size: 12.5px;
   background: linear-gradient(180deg, var(--glass-strong), var(--glass)); box-shadow: var(--sh-1); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .rbtn:hover { transform: translateY(-1px); box-shadow: var(--sh-2); } .rbtn:active { transform: scale(.96); }
 .rbtn .ico { width: 15px; height: 15px; }
@@ -613,17 +631,68 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
 .rbtn.rem.on { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .rbtn .rc { font-variant-numeric: tabular-nums; }
 .detail-host { list-style: none; margin: 0; padding: 0; }
-@media (max-width: 640px) {
-  .c-opt { display: none; } .c-name { min-width: 0; } .c-name .sub { display: block; } .tbl { min-width: 0; table-layout: auto; } .rbtn .lbl { display: none; } .rbtn { padding: 0 9px; }
-  .tbl td, .tbl th { padding: 9px 8px; } .c-st { width: 46px; } .tblwrap { max-height: calc(100dvh - 120px); border-radius: 18px; }
-}
-
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .noanim .cell { animation: none; }
 .badge-n { background: var(--grad-primary); color: #fff; border-radius: 20px; font-size: 12px; padding: 0 8px; min-width: 22px; text-align: center; }
 .noanim .cell { animation: none; }
 .badge-n { background: var(--grad-primary); color: #fff; border-radius: 20px; font-size: 12px; padding: 0 8px; min-width: 22px; text-align: center; }
 #upStage2 > * + * { margin-top: 12px; }
+
+/* ---------- Performance: decorative loops only run when they can be seen ---------- */
+.card::before, .orbit, .badge.new, .badge.upd { animation-play-state: paused; }
+.card:hover::before, .card.open::before, .card:hover .orbit, .card.open .orbit { animation-play-state: running; }
+.badge.new:hover, .badge.upd:hover { animation-play-state: running; }
+
+/* narrow windows / phones / touch screens: the page itself scrolls (no scroll box inside the page) and rows are compact.
+   The classes 'compact' and 'pgscroll' on <html> are set by a tiny script in <head> and kept up to date on resize. */
+html.pgscroll .tblwrap { overflow: visible; max-height: none; }
+html.pgscroll .thead { top: 82px; }
+html.compact .tbl { --cols: 52px minmax(0, 1fr) auto; min-width: 0; }
+html.compact .thead, html.compact .c-opt { display: none; }
+html.compact .c-name .sub { display: block; }
+html.compact .trow > div { padding: 9px 8px; }
+html.compact .tblwrap { border-radius: 18px; }
+@media (max-width: 640px) { .rbtn .lbl { display: none; } .rbtn { padding: 0 9px; } }
+
+/* ---------- LITE mode (phones / touch screens): smooth scrolling comes first ---------- */
+html.lite { scroll-behavior: auto; --glass: rgba(255,255,255,.95); --glass-strong: #ffffff; --field: rgba(255,255,255,.9);
+  --sh-1: 0 1px 3px rgba(60,50,150,.16); --sh-2: 0 3px 10px rgba(60,50,150,.18); --sh-3: 0 10px 26px rgba(50,40,140,.3); --inset: inset 0 1px 3px rgba(60,70,140,.18); }
+html.lite[data-theme="dark"] { --glass: rgba(24,30,70,.97); --glass-strong: #1b2160; --field: rgba(10,14,40,.7);
+  --sh-1: 0 1px 3px rgba(0,0,0,.5); --sh-2: 0 3px 10px rgba(0,0,0,.55); --sh-3: 0 10px 26px rgba(0,0,0,.65); --inset: inset 0 1px 3px rgba(0,0,0,.5); }
+.lite *, .lite *::before, .lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.lite #bgCanvas, .lite .b3, .lite .b4 { display: none; }
+.lite .blob { animation: none !important; will-change: auto; }
+.lite .hero, .lite .grid { perspective: none; }
+.lite .panel { transform-style: flat; }
+.lite .cell { animation: none; }
+.lite .card { transform: none; transform-style: flat; transition: box-shadow .25s; box-shadow: var(--sh-1); }
+.lite .card::before, .lite .card .shine { display: none; }
+.lite .card[data-status="keep"], .lite .card[data-status="remove"] { box-shadow: var(--sh-1), 0 0 0 2px var(--st); }
+.lite .orbit { animation: none; transform: none; background: var(--st); box-shadow: none; }
+.lite .actions { transform: none; }
+.lite .btn { transform: none; }
+.lite .btn:hover, .lite .tile:hover, .lite .rbtn:hover { transform: none; }
+.lite .btn-primary::before { display: none; }
+.lite .badge.new, .lite .badge.upd { animation: none; box-shadow: none; }
+.lite .donut { transform: none; filter: none; transition: none; }
+.lite .brand .logo, .lite #splash .logo { filter: none; animation: none; }
+.lite .topbar { box-shadow: var(--sh-1); background: var(--glass-strong); }
+.lite .tile::before { display: none; }
+.lite .rbtn { box-shadow: none; background: var(--field); }
+.lite .rbtn.keep.on, .lite .rbtn.rem.on { background-image: none; }
+.lite .rbtn.keep.on { background-color: #047857; } .lite .rbtn.rem.on { background-color: #be123c; }
+.lite .sdot { box-shadow: none; background: transparent; }
+.lite .thead { background: var(--glass-strong); }
+.lite .trow.flash { animation: none; }
+.lite dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(14,12,48,.62); }
+/* each card is its own layout island: opening / marking one card never re-lays-out the others
+   (content-visibility was tried too, but re-laying-out cards every time they scroll into view cost 3x more CPU) */
+.lite .cell { contain: layout style; }
+.lite .more, .lite .more-inner { transition: none; }
+.lite .sheen, .lite .btn-primary::before, .lite .btn-primary::after { display: none; }
+.lite .sheet { box-shadow: var(--sh-2); }
+.lite dialog[open] { animation-duration: .2s; }
+.lite .toast { animation-duration: .25s; }
 </style>
 </head>
 <body>
@@ -752,13 +821,13 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
   <div class="state" id="state" hidden></div>
   <ul class="grid" id="grid" aria-label="Tasks"></ul>
   <div class="tblwrap" id="tblWrap" hidden>
-    <table class="tbl" id="tbl" aria-label="Tasks table">
-      <thead><tr>
-        <th class="c-st">Status</th><th>Task Name</th><th class="c-opt">Start Date</th><th class="c-due c-opt">Due Date</th><th class="c-opt">Category</th>
-        <th class="c-opt">Assign To</th><th class="c-opt">Stage</th><th class="c-opt">Priority</th><th class="c-act">Actions</th>
-      </tr></thead>
-      <tbody id="tbody"></tbody>
-    </table>
+    <div class="tbl" id="tbl" role="table" aria-label="Tasks table">
+      <div class="thead" role="row">
+        <div class="c-st" role="columnheader">Status</div><div class="c-name" role="columnheader">Task Name</div><div class="c-opt" role="columnheader">Start Date</div><div class="c-due c-opt" role="columnheader">Due Date</div><div class="c-opt" role="columnheader">Category</div>
+        <div class="c-opt" role="columnheader">Assign To</div><div class="c-opt" role="columnheader">Stage</div><div class="c-opt" role="columnheader">Priority</div><div class="c-act" role="columnheader">Actions</div>
+      </div>
+      <div id="tbody" role="rowgroup"></div>
+    </div>
     <div id="tblSentinel"></div>
   </div>
   <div id="sentinel"></div>
@@ -869,6 +938,7 @@ const ID_COLUMN_NAMES = ['task id', 'task no', 'task no.', 'sr no', 'sr no.', 's
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const LITE = document.documentElement.classList.contains('lite');   // phones / touch: lighter visuals
 const CAN_HOVER = matchMedia('(hover: hover) and (pointer: fine)');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
@@ -1010,7 +1080,11 @@ const ICONS = {
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16"/>'
 };
 const icoHTML = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
-const ico = (n, cls = '') => h('span', { class: 'ico ' + cls, html: icoHTML(n) });
+const _icoTpl = {};   // parse each icon's SVG once, then clone (much cheaper than innerHTML for every card / row)
+const ico = (n, cls = '') => {
+  const tpl = _icoTpl[n] || (_icoTpl[n] = h('span', { class: 'ico', html: icoHTML(n) }));
+  const el = tpl.cloneNode(true); if (cls) el.className = 'ico ' + cls; return el;
+};
 function hydrateIcons(root = document) { $$('[data-i]', root).forEach(el => { if (!el.firstChild) el.innerHTML = icoHTML(el.dataset.i); }); }
 
 /* ===== 4. LOGO =========================================================== */
@@ -1074,7 +1148,7 @@ const S = {
   list: [], rendered: 0,       // current filtered list + how many cards are in the DOM
   cardEls: new Map(),          // id -> <li>
   loaded: false, loadFailed: false, offline: false, syncing: false,
-  since: 0, lastSyncAt: 0, deferredRender: false,
+  since: 0, lastSyncAt: 0, deferredRender: false, pendingIds: new Set(),
   plan: null, uploading: false,
   view: (() => { try { return localStorage.getItem('st_view') === 'grid' ? 'grid' : 'cards'; } catch (e) { return 'cards'; } })(),
   rowEls: new Map(),           // id -> <tr> (grid view)
@@ -1319,7 +1393,8 @@ function matches(t, ignoreStatus) {
   if (q && !((t.name || '') + '\n' + (t.description || '') + '\n' + (t.assignTo || '')).toLowerCase().includes(q)) return false;
   return true;
 }
-const nameCmp = (a, b) => String(a.name || '').trim().localeCompare(String(b.name || '').trim(), undefined, { sensitivity: 'base' });
+const COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });   // one shared collator: far faster than localeCompare(…, options)
+const nameCmp = (a, b) => COLLATOR.compare(String(a.name || '').trim(), String(b.name || '').trim());
 const isoCmp = (field, dir) => (a, b) => {
   const x = a[field] || '', y = b[field] || '';
   if (!x && !y) return nameCmp(a, b); if (!x) return 1; if (!y) return -1;
@@ -1395,7 +1470,7 @@ function createMultiSelect(root, { label, set, optionsOf, onChange }) {
 }
 function optionCounts(fn) {
   const m = new Map(); S.tasks.forEach(t => { const v = fn(t); m.set(v, (m.get(v) || 0) + 1); });
-  return [...m].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value, undefined, { sensitivity: 'base' }));
+  return [...m].map(([value, count]) => ({ value, count })).sort((a, b) => COLLATOR.compare(a.value, b.value));
 }
 let msCat, msAssign, msAll = [];
 function initFilters() {
@@ -1431,7 +1506,8 @@ function clearFilters() {
 function render({ animate = true } = {}) {
   S.list = getFiltered();
   const asGrid = S.view === 'grid', g = grid(), wrap = $('#tblWrap');
-  const keepRows = asGrid && !animate ? S.rendered : 0, keepTop = asGrid && !animate ? wrap.scrollTop : 0;
+  // a silent re-render (animate:false) keeps the rows already on screen and the scroll position
+  const keepRows = animate ? 0 : S.rendered, pageY = animate ? 0 : scrollY, keepTop = asGrid && !animate && tblScrolls() ? wrap.scrollTop : 0;
   g.classList.toggle('noanim', !animate);
   g.replaceChildren(); $('#tbody').replaceChildren(); S.cardEls.clear(); S.rowEls.clear(); S.rendered = 0;
   if (S.detailId) { const li = $('#detailHost .cell'); if (li) S.cardEls.set(S.detailId, li); }   // keep the open popup live
@@ -1440,10 +1516,43 @@ function render({ animate = true } = {}) {
   g.hidden = asGrid; wrap.hidden = !asGrid || hideGrid;
   if (!hideGrid) {
     renderChunk();
-    if (keepRows) { while (S.rendered < Math.min(keepRows, S.list.length)) renderChunk(); wrap.scrollTop = keepTop; }
+    if (keepRows) { while (S.rendered < Math.min(keepRows, S.list.length)) renderChunk(); if (keepTop) wrap.scrollTop = keepTop; if (pageY) scrollTo({ top: pageY, behavior: 'instant' }); }
     fillViewport();
   }
-  if (S.deferredRender) S.deferredRender = false;
+  S.deferredRender = false; S.pendingIds.clear();
+}
+
+/** Apply server changes to the screen WITHOUT rebuilding the list: only the changed cards / rows are replaced.
+ *  Returns false when the visible order or membership changed (the caller then does a full silent render). */
+function applyChanges(ids) {
+  const next = getFiltered(), cur = S.list;
+  if (next.length !== cur.length) return false;
+  for (let i = 0; i < next.length; i++) if (next[i].id !== cur[i].id) return false;
+  S.list = next;
+  for (const id of ids) {
+    const t = S.tasks.get(id); if (!t) continue;
+    if (S.view === 'grid') { const old = S.rowEls.get(id); if (old) { const nr = createRow(t); old.replaceWith(nr); S.rowEls.set(id, nr); } }
+    else { const old = S.cardEls.get(id); if (old && !old.closest('#detailHost')) { const nl = createCell(t, 0); nl.style.animation = 'none'; old.replaceWith(nl); S.cardEls.set(id, nl); } }
+    if (S.detailId === id) { const li = createCell(t, 0); li.style.animation = 'none'; S.cardEls.set(id, li); $('#detailHost').replaceChildren(li); }
+  }
+  updateChrome();
+  return true;
+}
+/** Run the update that was postponed while the person was typing a remark. */
+function flushDeferred() {
+  if (!S.deferredRender) return;
+  const a = document.activeElement; if (a && a.tagName === 'TEXTAREA') return;
+  const ids = [...S.pendingIds]; S.deferredRender = false; S.pendingIds.clear();
+  if (!ids.length || !applyChanges(ids)) render({ animate: false });
+}
+/** Drop one card / row from the screen (it no longer matches the active filter) without re-rendering the list. */
+function removeFromView(id) {
+  const map = S.view === 'grid' ? S.rowEls : S.cardEls, el = map.get(id);
+  const i = S.list.findIndex(t => t.id === id); if (i >= 0) { S.list.splice(i, 1); if (i < S.rendered) S.rendered--; }
+  if (el && !el.closest('#detailHost')) el.remove();
+  map.delete(id);
+  updateChrome();
+  if (!S.list.length) render({ animate: false }); else fillViewport();
 }
 function orbHTML() { return `<div class="orb" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i><div class="sphere"><span class="ico">${icoHTML('upload')}</span></div></div>`; }
 function updateState() {
@@ -1472,18 +1581,19 @@ function updateState() {
 
 function renderChunk() {
   if (S.view === 'grid') {
-    const tb = $('#tbody'), end = Math.min(S.list.length, S.rendered + 60), frag = document.createDocumentFragment();
+    const tb = $('#tbody'), end = Math.min(S.list.length, S.rendered + (LITE ? 24 : 40)), frag = document.createDocumentFragment();
     for (let i = S.rendered; i < end; i++) { const tr = createRow(S.list[i]); S.rowEls.set(S.list[i].id, tr); frag.append(tr); }
     tb.append(frag); S.rendered = end; return;
   }
-  const g = grid(), end = Math.min(S.list.length, S.rendered + CONFIG.CHUNK), frag = document.createDocumentFragment(), start = S.rendered;
+  const g = grid(), end = Math.min(S.list.length, S.rendered + (LITE ? 8 : 24)), frag = document.createDocumentFragment(), start = S.rendered;
   for (let i = start; i < end; i++) { const li = createCell(S.list[i], i - start); S.cardEls.set(S.list[i].id, li); frag.append(li); }
   g.append(frag); S.rendered = end;
 }
 function fillViewport() {
   if (S.view === 'grid') {
     const w = $('#tblWrap'), s = $('#tblSentinel');
-    for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < w.getBoundingClientRect().bottom + 500; n++) renderChunk();
+    const limit = () => tblScrolls() ? w.getBoundingClientRect().bottom + 500 : innerHeight + 600;   // inner scroller (desktop) or the page (phones)
+    for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < limit(); n++) renderChunk();
     return;
   }
   const s = $('#sentinel');
@@ -1520,19 +1630,9 @@ function badgesFor(t, skipStatus) {
   return out;
 }
 
-function createCell(t, i) {
-  const id = t.id, s = statusOf(t), isOpen = S.open.has(id), tab = S.tab.get(id) || 'details';
+/** The expandable part of a card (Details / SM Sir's Remarks tabs). Built lazily: a closed card is only its summary + buttons. */
+function buildMore(t, tab) {
   const extraCols = asArray(S.meta.columns).filter(c => c && c.key && c.key.startsWith('x_'));
-  const li = h('li', { class: 'cell', style: '--i:' + i, dataset: { id } });
-  const card = h('article', { class: 'card' + (isOpen ? ' open' : ''), dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') });
-  const summary = h('div', { class: 'summary', role: 'button', tabindex: '0', 'aria-expanded': String(isOpen), dataset: { act: 'toggle' } },
-    h('div', { class: 'badges' }, ...badgesFor(t)),
-    h('div', { class: 'title', text: trimOr(t.name, 'Untitled task') }),
-    h('div', { class: 'facts' },
-      h('div', { class: 'fact' }, ico('calendar'), h('span', null, 'Start ', h('b', { text: trimOr(t.startDate && (isoToDMY(t.startISO) || String(t.startDate).trim())) }))),
-      h('div', { class: 'fact' }, ico('tag'), chipFor('', trimOr(t.category))),
-      h('div', { class: 'fact' }, ico('user'), h('span', { text: trimOr(t.assignTo) }))));
-
   const nRem = t.smRemarkCount || 0;
   const details = h('div', { class: 'pane pane-details', role: 'tabpanel', hidden: tab !== 'details' ? true : null },
     h('div', { class: 'kv' },
@@ -1551,20 +1651,35 @@ function createCell(t, i) {
       h('div', { class: 'row' }, h('small', { text: 'Ctrl/Cmd + Enter to add' }),
         h('button', { class: 'btn btn-primary btn-sm', type: 'button', dataset: { act: 'addRemark' } }, ico('send'), 'Add Remark'))),
     h('ul', { class: 'remarks', 'aria-live': 'polite' }));
-  const ta = $('textarea', remarksPane); ta.value = S.drafts.get(id) || '';
+  const ta = $('textarea', remarksPane); ta.value = S.drafts.get(t.id) || '';
 
-  const more = h('div', { class: 'more' }, h('div', { class: 'more-inner' },
+  return h('div', { class: 'more' }, h('div', { class: 'more-inner' },
     h('div', { class: 'mtabs', role: 'tablist' },
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === 'details'), dataset: { act: 'tab', tab: 'details' }, text: 'Details' }),
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === 'remarks'), dataset: { act: 'tab', tab: 'remarks' } }, 'SM Sir’s Remarks (', h('span', { class: 'rc', text: nRem }), ')')),
     details, remarksPane));
+}
+
+function createCell(t, i) {
+  const id = t.id, s = statusOf(t), isOpen = S.open.has(id), tab = S.tab.get(id) || 'details';
+  const li = h('li', { class: 'cell', style: '--i:' + i, dataset: { id } });
+  const card = h('article', { class: 'card' + (isOpen ? ' open' : ''), dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') });
+  const summary = h('div', { class: 'summary', role: 'button', tabindex: '0', 'aria-expanded': String(isOpen), dataset: { act: 'toggle' } },
+    h('div', { class: 'badges' }, ...badgesFor(t)),
+    h('div', { class: 'title', text: trimOr(t.name, 'Untitled task') }),
+    h('div', { class: 'facts' },
+      h('div', { class: 'fact' }, ico('calendar'), h('span', null, 'Start ', h('b', { text: trimOr(t.startDate && (isoToDMY(t.startISO) || String(t.startDate).trim())) }))),
+      h('div', { class: 'fact' }, ico('tag'), chipFor('', trimOr(t.category))),
+      h('div', { class: 'fact' }, ico('user'), h('span', { text: trimOr(t.assignTo) }))));
+
+
 
   const actions = h('div', { class: 'actions' },
     h('button', { class: 'btn keep' + (s === 'keep' ? ' on' : ''), type: 'button', dataset: { act: 'keep' }, 'aria-pressed': String(s === 'keep') }, ico('check'), 'Keep In Smart Office'),
     h('button', { class: 'btn rem' + (s === 'remove' ? ' on' : ''), type: 'button', dataset: { act: 'remove' }, 'aria-pressed': String(s === 'remove') }, ico('x'), 'Remove from Smart Office'));
 
   card.append(h('span', { class: 'shine' }), h('span', { class: 'fxlayer' }),
-    h('div', { class: 'orbit', title: statusLabel(s) }, ico(statusIcon(s))), summary, more, actions);
+    h('div', { class: 'orbit', title: statusLabel(s) }, ico(statusIcon(s))), summary, ...(isOpen ? [buildMore(t, tab)] : []), actions);   // the heavy details / remarks body is built on first open
   li.append(card);
   if (tab === 'remarks' && isOpen) queueMicrotask(() => { paintRemarks(id); const r = S.remarks.get(id); if (!(r instanceof Array) && r !== 'loading') loadRemarks(id); });
   return li;
@@ -1605,7 +1720,7 @@ function bindCardEvents(root) {
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.tagName === 'TEXTAREA') { e.preventDefault(); addRemark(li.dataset.id); }
   });
   root.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const li = e.target.closest('.cell'); if (li) S.drafts.set(li.dataset.id, e.target.value); } });
-  root.addEventListener('focusout', () => { if (S.deferredRender) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === 'TEXTAREA')) render({ animate: false }); }, 50); });
+  root.addEventListener('focusout', () => { if (S.deferredRender) setTimeout(flushDeferred, 50); });
 }
 
 function initGrid() {
@@ -1637,9 +1752,10 @@ function toggleCard(id) {
   const card = cardOf(id); if (!card) return;
   const open = !S.open.has(id);
   open ? S.open.add(id) : S.open.delete(id);
+  if (open && !$('.more', card)) { $('.actions', card).before(buildMore(S.tasks.get(id), S.tab.get(id) || 'details')); void card.offsetWidth; }
   card.classList.toggle('open', open); $('.summary', card).setAttribute('aria-expanded', String(open));
   if (open) {
-    if ((S.tab.get(id) || 'details') === 'remarks') paintRemarks(id);
+    if ((S.tab.get(id) || 'details') === 'remarks') { paintRemarks(id); const r = S.remarks.get(id); if (!(r instanceof Array) && r !== 'loading') loadRemarks(id); }
     setTimeout(() => { const r = card.getBoundingClientRect(); if (r.bottom > innerHeight - 10 && r.top > 80) card.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' }); }, 420);
   }
 }
@@ -1651,18 +1767,21 @@ function setTab(id, tab) {
 }
 
 /* --- grid (table) view --- */
+/** On wide screens the table scrolls inside its own box; on phones/tablets it scrolls with the page (no nested scrolling). */
+const tblScrolls = () => !document.documentElement.classList.contains('pgscroll');
+
 function createRow(t) {
-  const id = t.id, s = statusOf(t), prio = String(t.priority || '').trim(), stage = String(t.stage || '').trim();
-  return h('tr', { class: 'trow', tabindex: '0', dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') },
-    h('td', { class: 'c-st' }, h('span', { class: 'sdot', title: statusLabel(s) }, ico(statusIcon(s)))),
-    h('td', { class: 'c-name' }, h('div', { class: 'badges' }, ...badgesFor(t, true)), h('div', { class: 'nm', text: trimOr(t.name, 'Untitled task') }), h('div', { class: 'sub', text: trimOr(t.assignTo) + ' · Due ' + trimOr(isoToDMY(t.dueISO) || t.dueDate) })),
-    h('td', { class: 'c-opt', text: trimOr(isoToDMY(t.startISO) || t.startDate) }),
-    h('td', { class: 'c-due c-opt', text: trimOr(isoToDMY(t.dueISO) || t.dueDate) }),
-    h('td', { class: 'c-opt' }, chipFor('', trimOr(t.category))),
-    h('td', { class: 'c-opt', text: trimOr(t.assignTo) }),
-    h('td', { class: 'c-opt' }, stage ? chipFor(stageKind(stage), stage) : '—'),
-    h('td', { class: 'c-opt' }, prio ? chipFor(prioKind(prio), prio) : '—'),
-    h('td', { class: 'c-act' }, h('div', { class: 'racts' },
+  const id = t.id, s = statusOf(t), prio = String(t.priority || '').trim(), stage = String(t.stage || '').trim(), due = trimOr(isoToDMY(t.dueISO) || t.dueDate);
+  return h('div', { class: 'trow', role: 'row', tabindex: '0', dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') },
+    h('div', { class: 'c-st', role: 'cell' }, h('span', { class: 'sdot', title: statusLabel(s) }, ico(statusIcon(s)))),
+    h('div', { class: 'c-name', role: 'cell' }, h('div', { class: 'badges' }, ...badgesFor(t, true)), h('div', { class: 'nm', text: trimOr(t.name, 'Untitled task') }), h('div', { class: 'sub', text: trimOr(t.assignTo) + ' · Due ' + due })),
+    h('div', { class: 'c-start c-opt', role: 'cell', text: trimOr(isoToDMY(t.startISO) || t.startDate) }),
+    h('div', { class: 'c-due c-opt', role: 'cell', text: due }),
+    h('div', { class: 'c-opt', role: 'cell' }, chipFor('', trimOr(t.category))),
+    h('div', { class: 'c-opt', role: 'cell', text: trimOr(t.assignTo) }),
+    h('div', { class: 'c-opt', role: 'cell' }, stage ? chipFor(stageKind(stage), stage) : '—'),
+    h('div', { class: 'c-opt', role: 'cell' }, prio ? chipFor(prioKind(prio), prio) : '—'),
+    h('div', { class: 'c-act', role: 'cell' }, h('div', { class: 'racts' },
       h('button', { class: 'rbtn keep' + (s === 'keep' ? ' on' : ''), type: 'button', dataset: { act: 'keep' }, 'aria-pressed': String(s === 'keep'), title: 'Keep In Smart Office' }, ico('check'), h('span', { class: 'lbl', text: 'Keep' })),
       h('button', { class: 'rbtn rem' + (s === 'remove' ? ' on' : ''), type: 'button', dataset: { act: 'remove' }, 'aria-pressed': String(s === 'remove'), title: 'Remove from Smart Office' }, ico('x'), h('span', { class: 'lbl', text: 'Remove' })),
       h('button', { class: 'rbtn note', type: 'button', dataset: { act: 'remarks' }, title: 'SM Sir’s remarks' }, ico('note'), h('span', { class: 'rc', text: t.smRemarkCount || 0 })))));
@@ -1696,12 +1815,12 @@ function onDetailClosed() {
   S.open.delete(id); S.detailId = null;
   const li = S.cardEls.get(id); if (li && li.closest('#detailHost')) S.cardEls.delete(id);
   $('#detailHost').replaceChildren();
-  if (S.deferredRender) render({ animate: false });
+  flushDeferred();
 }
 function initTable() {
   const tb = $('#tbody'), dlg = upEl('detailDlg');
   tb.addEventListener('click', e => {
-    const tr = e.target.closest('tr.trow'); if (!tr) return;
+    const tr = e.target.closest('.trow'); if (!tr) return;
     const id = tr.dataset.id, a = e.target.closest('[data-act]');
     if (a && (a.dataset.act === 'keep' || a.dataset.act === 'remove')) setStatus(id, a.dataset.act, a);
     else if (a && a.dataset.act === 'remarks') openDetail(id, 'remarks');
@@ -1754,7 +1873,11 @@ function setStatus(id, which, btn) {
 function leaveIfFiltered(id) {
   const t = S.tasks.get(id), li = S.view === 'grid' ? S.rowEls.get(id) : S.cardEls.get(id);
   if (!t || !li || matches(t)) return;
-  setTimeout(() => { li.classList.add('leaving'); setTimeout(() => { const cur = S.tasks.get(id); if (cur && !matches(cur)) render({ animate: false }); }, 460); }, 900);
+  setTimeout(() => {
+    if (!li.isConnected) return;
+    li.classList.add('leaving');
+    setTimeout(() => { const cur = S.tasks.get(id); if (cur && !matches(cur) && li.isConnected) removeFromView(id); else li.classList.remove('leaving'); }, 460);
+  }, 900);
 }
 
 function remarkItem(r, fresh) {
@@ -1764,7 +1887,8 @@ function remarkItem(r, fresh) {
 }
 function paintRemarks(id, freshId) {
   const card = cardOf(id); if (!card) return;
-  const ul = $('.remarks', card), list = S.remarks.get(id); ul.replaceChildren();
+  const ul = $('.remarks', card); if (!ul) return;   // card body not built yet
+  const list = S.remarks.get(id); ul.replaceChildren();
   if (list === 'loading' || list === undefined) { for (let i = 0; i < 2; i++) ul.append(h('li', null, h('div', { class: 'skel', style: 'height:64px' }))); return; }
   if (list === 'error') { ul.append(h('li', { class: 'empty-note' }, 'Couldn’t load remarks. ', h('button', { class: 'linkbtn', type: 'button', dataset: { act: 'retryRemarks' }, text: 'Retry' }))); return; }
   if (!list.length) { ul.append(h('li', { class: 'empty-note', text: 'No remarks yet — add the first one above.' })); return; }
@@ -1986,10 +2110,15 @@ const FX = (() => {
     remove: ['#fb7185', '#f43f5e', '#fecdd3', '#ffffff', '#fda4af'],
     spark: ['#fde68a', '#ffffff', '#a5b4fc', '#67e8f9', '#c4b5fd']
   };
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
-  addEventListener('resize', size); size();
+  const size = () => {   // only touched when a burst starts, and only if the viewport really changed
+    dpr = Math.min(devicePixelRatio || 1, LITE ? 1 : 2);
+    const w = Math.round(innerWidth * dpr), h2 = Math.round(innerHeight * dpr);
+    if (cv.width !== w) cv.width = w; if (cv.height !== h2) cv.height = h2;
+  };
   function burst(x, y, kind = 'confetti', n = 60) {
     if (RM.matches) return;
+    if (LITE) n = Math.ceil(n * .5);
+    if (!raf) { size(); cv.style.display = 'block'; }
     const pal = PAL[kind] || PAL.confetti;
     for (let i = 0; i < n; i++) {
       const a = kind === 'confetti' ? -Math.PI / 2 + (Math.random() - .5) * 2.2 : Math.random() * Math.PI * 2;
@@ -2013,7 +2142,7 @@ const FX = (() => {
     }
     ctx.globalAlpha = 1;
     raf = parts.length ? requestAnimationFrame(tick) : 0;
-    if (!parts.length) ctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (!parts.length) { ctx.clearRect(0, 0, innerWidth, innerHeight); cv.style.display = 'none'; }
   }
   function confetti() {
     const w = innerWidth, h2 = innerHeight;
@@ -2035,8 +2164,7 @@ function fxStatus(card, kind, btn) {
     const ok = kind === 'keep';
     const mark = h('div', { html: `<svg class="fxmark" viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="${ok ? '#059669' : '#e11d48'}"/><path pathLength="100" d="${ok ? 'M28 50l15 15 27-32' : 'M33 33l30 30M63 33L33 63'}"/></svg>` }).firstChild;
     layer.append(mark); setTimeout(() => mark.remove(), 1200);
-    void card.offsetWidth; card.classList.add(ok ? 'pulse-keep' : 'pulse-rem');
-    setTimeout(() => card.classList.remove('pulse-keep', 'pulse-rem'), 850);
+    if (!LITE) { void card.offsetWidth; card.classList.add(ok ? 'pulse-keep' : 'pulse-rem'); setTimeout(() => card.classList.remove('pulse-keep', 'pulse-rem'), 850); }   // 3-D pulse only on capable screens
     FX.burst(br.left + br.width / 2, br.top + br.height / 2, kind, 30);
   }
 }
@@ -2057,7 +2185,8 @@ const BG = (() => {
   const lowPower = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || (navigator.connection && navigator.connection.saveData);
   let W, H, dpr, ps = [], raf = 0;
   const N = () => lowPower || innerWidth < 700 ? 24 : 50;
-  function resize() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; init(); }
+  let on = false;
+  function resize() { if (!on) return; dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; const w = Math.round(W * dpr), h2 = Math.round(H * dpr); if (cv.width !== w || cv.height !== h2) { cv.width = w; cv.height = h2; init(); } }
   function init() { ps = Array.from({ length: N() }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.4 + Math.random() * 3, vx: (Math.random() - .5) * .22, vy: -.06 - Math.random() * .2, ph: Math.random() * 6.28 })); }
   function frame(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -2073,19 +2202,19 @@ const BG = (() => {
     }
     raf = RM.matches ? 0 : requestAnimationFrame(frame);
   }
-  const start = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const start = () => { if (on && !raf) raf = requestAnimationFrame(frame); };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   addEventListener('resize', debounce(resize, 200));
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
-  return { start() { resize(); start(); } };
+  return { start() { on = true; W = 0; resize(); if (!ps.length) init(); start(); } };
 })();
 
 /* ===== 14. THEME, LOGO, PWA ============================================== */
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 function renderLogos() {
   const hd = $('#brandLogo'), sp = $('#splashLogo');            // splash is removed after first paint
-  if (hd) hd.innerHTML = logoMarkup('hd', { shimmer: true, dark: isDark() });
-  if (sp) sp.innerHTML = logoMarkup('sp', { shimmer: true, dark: isDark() });
+  if (hd) hd.innerHTML = logoMarkup('hd', { shimmer: !LITE, dark: isDark() });
+  if (sp) sp.innerHTML = logoMarkup('sp', { shimmer: !LITE, dark: isDark() });
 }
 function applyTheme(mode) {
   document.documentElement.dataset.theme = mode;
@@ -2150,8 +2279,10 @@ async function refreshNow(manual) {
     if (S.offline) { S.offline = false; }
     updateOfflineUI();
     if (changed.length || metaChanged || firstLoad) {
-      const ta = document.activeElement;
-      if (!firstLoad && ta && ta.tagName === 'TEXTAREA') S.deferredRender = true; else render({ animate: firstLoad && S.tasks.size > 0 && !S.cachedPaint });
+      const ta = document.activeElement, typing = ta && ta.tagName === 'TEXTAREA';
+      if (!firstLoad && typing) { S.deferredRender = true; changed.forEach(id => S.pendingIds.add(id)); }      // wait until the remark box loses focus
+      else if (!firstLoad && !metaChanged && changed.length && applyChanges(changed)) { /* only the changed cards / rows were replaced */ }
+      else render({ animate: firstLoad && S.tasks.size > 0 && !S.cachedPaint });
     }
     if (manual) toast({ kind: 'ok', title: 'Up to date' });
   } catch (e) {
@@ -2161,8 +2292,16 @@ async function refreshNow(manual) {
   } finally { S.syncing = false; }
 }
 
+/** Keep the 'compact' / 'pgscroll' classes in step with the window (rotating a phone, resizing a browser). */
+function syncMode() {
+  const root = document.documentElement, c = innerWidth <= 1110, before = root.classList.contains('pgscroll');
+  root.classList.toggle('compact', c); root.classList.toggle('pgscroll', LITE || c);
+  if (before !== root.classList.contains('pgscroll') && S.loaded) fillViewport();
+}
+
 async function boot() {
   const t0 = performance.now();
+  syncMode(); addEventListener('resize', debounce(syncMode, 150));
   hydrateIcons(); renderLogos();
   applyTheme(isDark() ? 'dark' : 'light');
   initFilters(); initGrid(); initUpload();
@@ -2175,7 +2314,7 @@ async function boot() {
   $('#btnInstall').addEventListener('click', onInstallClick);
   $('#insClose').addEventListener('click', () => upEl('installDlg').close());
   upEl('installDlg').addEventListener('click', e => { if (e.target === upEl('installDlg')) upEl('installDlg').close(); });
-  refreshInstallBtn(); BG.start(); setupPWA();
+  refreshInstallBtn(); if (!LITE) BG.start(); setupPWA();
 
   // 1) paint instantly from the local cache (offline-capable), 2) refresh from the server
   const cached = await idb.get('bootstrap');
@@ -2185,7 +2324,7 @@ async function boot() {
     S.cachedPaint = true;
   }
   render({ animate: true });
-  await sleep(Math.max(0, 900 - (performance.now() - t0)));
+  await sleep(Math.max(0, (LITE ? 450 : 900) - (performance.now() - t0)));
   $('#splash').classList.add('gone'); setTimeout(() => $('#splash').remove(), 800);
   await refreshNow();
 
