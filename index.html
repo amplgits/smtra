@@ -890,6 +890,10 @@ function fmtDateTime12(ms) {   // DD/MM/YYYY, hh:mm AM/PM
   const z = zoned(ms), H = +z.HH;
   return `${z.dd}/${z.mm}/${z.yyyy}, ${pad2(H % 12 || 12)}:${z.MI} ${H < 12 ? 'AM' : 'PM'}`;
 }
+function fmtPrintDate(ms) {    // DD/MM/YYYY hh:mm AM/PM  (same style as the uploaded export's "Print Date")
+  const z = zoned(ms), H = +z.HH;
+  return `${z.dd}/${z.mm}/${z.yyyy} ${pad2(H % 12 || 12)}:${z.MI} ${H < 12 ? 'AM' : 'PM'}`;
+}
 const fmtDateTime24 = ms => { const z = zoned(ms); return `${z.dd}/${z.mm}/${z.yyyy} ${z.HH}:${z.MI}`; };
 const fileStamp = () => { const z = zoned(Date.now()); return `${z.yyyy}-${z.mm}-${z.dd}_${z.HH}${z.MI}`; };
 function serialToDMY(n) {   // Excel serial number -> DD/MM/YYYY
@@ -1745,7 +1749,8 @@ function initUpload() {
  * Plain sheet, identical in layout to the uploaded Delegated Task export:
  *   rows 1-3 merged + bold + centred (title / blank / "Print Date …"), row 4 bold headers, data from row 5,
  *   thin borders only - no fill colours, no filter, no frozen panes, no wrapping, original column widths.
- * The only addition is the last column "SM Sir's last remark". */
+ * The only additions: the last column "SM Sir's last remark", and - in the combined Both file only - "Smart Office Status".
+ * Print Date (row 3) is always the moment of download. */
 const REPORT_WIDTHS = { stage: 11.11, name: 44.05, description: 255, meetingNo: 25.57, priority: 9.14, startDate: 11.83, dueDate: 11.83, category: 10.93, assignTo: 22.23, coordinator: 22.23, lastRemarks: 255 };
 const REPORT_LABEL = { keep: 'Keep In Smart Office', remove: 'Remove from Smart Office' };
 
@@ -1755,33 +1760,35 @@ function reportTasks(status) {
   return tasks.sort(SORTS[S.filters.sort] || SORTS['due-asc']);
 }
 
-async function buildReport(status, tasks) {
+/** Builds one workbook. `combined` = true adds a last "Smart Office Status" column (used when Keep + Remove share one file). */
+async function buildReport(tasks, { combined = false, fileTag = 'Keep' } = {}) {
   let cols = asArray(S.meta.columns).filter(c => c && c.header && c.key);
   if (!cols.length) cols = KNOWN.map(k => ({ header: k.label, key: k.key }));
-  const LAST = "SM Sir's last remark", n = cols.length + 1;
+  const LAST = "SM Sir's last remark", STATUS_COL = 'Smart Office Status', n = cols.length + 1 + (combined ? 1 : 0);
   const THIN = { style: 'thin' }, BORDER = { top: THIN, left: THIN, bottom: THIN, right: THIN };
   const wb = new ExcelJS.Workbook(); wb.creator = 'Smart Tracker'; wb.created = new Date();
   const ws = wb.addWorksheet('Sheet1');                                   // no frozen panes, no filter
-  ws.columns = [...cols.map(c => ({ width: REPORT_WIDTHS[c.key] || 18 })), { width: 60 }];
-  // rows 1-3: same three header lines as the uploaded file (title, blank, print date)
-  const top = [S.meta.reportTitle || 'Delegated Task (All Task)', '', 'Print Date ' + (S.meta.lastPrintDate || fmtDateTime12(Date.now()))];
+  ws.columns = [...cols.map(c => ({ width: REPORT_WIDTHS[c.key] || 18 })), { width: 60 }, ...(combined ? [{ width: 26 }] : [])];
+  // rows 1-3: same three header lines as the uploaded file; the print date is the moment of download
+  const top = [S.meta.reportTitle || 'Delegated Task (All Task)', '', 'Print Date ' + fmtPrintDate(Date.now())];
   top.forEach((text, i) => {
     const r = i + 1; ws.mergeCells(r, 1, r, n);
     for (let c = 1; c <= n; c++) ws.getCell(r, c).border = BORDER;
     const cell = ws.getCell(r, 1); cell.value = text; cell.font = { name: 'Calibri', size: 11, bold: true }; cell.alignment = { horizontal: 'center' };
   });
   // row 4: bold headers, thin border, no fill
-  [...cols.map(c => c.header), LAST].forEach((text, i) => {
+  [...cols.map(c => c.header), LAST, ...(combined ? [STATUS_COL] : [])].forEach((text, i) => {
     const cell = ws.getCell(4, i + 1); cell.value = text; cell.font = { name: 'Calibri', size: 11, bold: true }; cell.border = BORDER;
   });
   // rows 5+: original raw values as text, thin border, nothing else
   tasks.forEach((t, k) => {
     const vals = cols.map(c => { const v = valueOf(t, c.key); return String(v == null ? '' : v); });
     vals.push(t.smLastRemark ? `${String(t.smLastRemark).replace(/\s*[\r\n]+\s*/g, ' ')} ( As On ${fmtDateTime24(t.smLastRemarkAt)} )` : '');
+    if (combined) vals.push(REPORT_LABEL[statusOf(t)] || '');
     vals.forEach((v, i) => { const cell = ws.getCell(5 + k, i + 1); cell.value = v; cell.font = { name: 'Calibri', size: 11 }; cell.border = BORDER; });
   });
   const buf = await wb.xlsx.writeBuffer();
-  return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: `Smart_Office_${status === 'keep' ? 'Keep' : 'Remove'}_${fileStamp()}.xlsx`, count: tasks.length };
+  return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: `Smart_Office_${fileTag}_${fileStamp()}.xlsx`, count: tasks.length };
 }
 
 function saveBlob(blob, name) {
@@ -1793,25 +1800,20 @@ async function exportReport(status, srcBtn) {
   const label = REPORT_LABEL[status], tasks = reportTasks(status);
   if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: `No tasks are marked “${label}”` + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
   try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
-  const r = await buildReport(status, tasks);
+  const r = await buildReport(tasks, { fileTag: status === 'keep' ? 'Keep' : 'Remove' });
   saveBlob(r.blob, r.name);
   flyFile(srcBtn); toast({ kind: 'ok', title: 'Report downloaded', text: `${r.count} ${plural(r.count, 'task', 'tasks')} · ${label}` });
 }
 
-/** One click -> both Excel files (Keep In + Remove from Smart Office). A status with no tasks is skipped. */
+/** One click -> ONE Excel file holding every Keep In task first, then every Remove task (last column says which). */
 async function exportBoth(srcBtn) {
-  const jobs = ['keep', 'remove'].map(status => ({ status, tasks: reportTasks(status) }));
-  const todo = jobs.filter(j => j.tasks.length), skipped = jobs.filter(j => !j.tasks.length);
-  if (!todo.length) { toast({ kind: 'info', title: 'Nothing to download', text: 'No tasks are marked Keep or Remove' + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
+  const keep = reportTasks('keep'), rem = reportTasks('remove'), tasks = [...keep, ...rem];
+  if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: 'No tasks are marked Keep or Remove' + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
   try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
-  const built = [];
-  for (const j of todo) built.push(await buildReport(j.status, j.tasks));
-  built.forEach((r, i) => setTimeout(() => saveBlob(r.blob, r.name), i * 600));   // small gap so browsers accept both downloads
+  const r = await buildReport(tasks, { combined: true, fileTag: 'Both' });
+  saveBlob(r.blob, r.name);
   flyFile(srcBtn);
-  toast({
-    kind: 'ok', title: built.length === 2 ? 'Both reports downloaded' : 'Report downloaded',
-    text: built.map((r, i) => `${r.count} · ${REPORT_LABEL[todo[i].status]}`).join('   |   ') + (skipped.length ? `   (${REPORT_LABEL[skipped[0].status]}: no tasks, skipped)` : '')
-  });
+  toast({ kind: 'ok', title: 'Combined report downloaded', text: `${keep.length} · Keep In Smart Office   |   ${rem.length} · Remove from Smart Office` });
 }
 
 /* ===== 12. FX (particles, ripples, check marks, flying file) ============= */
