@@ -30,6 +30,7 @@ try {
   if (lite) d.classList.add('lite');
   if (compact) d.classList.add('compact');
   if (lite || compact) d.classList.add('pgscroll');
+  var hs = localStorage.getItem('st_hero'); if (hs === '0' || (hs === null && lite)) d.classList.add('hero-off');
 } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,6 +56,7 @@ try {
   --faint: #6b7196;
   --glass: rgba(255, 255, 255, .64);
   --glass-strong: rgba(255, 255, 255, .88);
+  --solid: #f3f5ff;
   --card-a: rgba(255, 255, 255, .92);
   --card-b: rgba(244, 246, 255, .72);
   --stroke: rgba(255, 255, 255, .85);
@@ -102,6 +104,7 @@ try {
   --faint: #8d94c4;
   --glass: rgba(22, 27, 64, .62);
   --glass-strong: rgba(30, 36, 82, .86);
+  --solid: #151a3e;
   --card-a: rgba(36, 42, 92, .86);
   --card-b: rgba(20, 25, 60, .78);
   --stroke: rgba(255, 255, 255, .13);
@@ -653,6 +656,93 @@ html.compact .trow > div { padding: 9px 8px; }
 html.compact .tblwrap { border-radius: 18px; }
 @media (max-width: 640px) { .rbtn .lbl { display: none; } .rbtn { padding: 0 9px; } }
 
+/* ---------- Overview toggle ---------- */
+.herobar { position: relative; z-index: 3; margin: 0 0 12px; }
+.herobar .btn { min-height: 38px; }
+.herobar .chev { transition: transform .25s var(--ease); transform: rotate(180deg); }
+html.hero-off .herobar .chev { transform: none; }
+html.hero-off .hero { display: none; }
+.tile.t-total { grid-column: 1 / -1; }
+
+/* ---------- Deck view ---------- */
+.deckwrap { position: relative; z-index: 2; margin-top: 18px; scroll-margin-top: 96px; }
+.deck { list-style: none; margin: 0 auto 44px; padding: 0; position: relative; width: 100%; max-width: 580px; height: clamp(520px, calc(100dvh - 190px), 820px); }
+.deck > .cell { position: absolute; inset: 0; animation: none; transform-origin: 50% 100%; }
+.dk-deck { z-index: 5; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; transition: transform .28s var(--ease); cursor: grab; }
+.dk-deck.dragging { transition: none; cursor: grabbing; }
+.dk-deck.enter { animation: deckIn .26s var(--ease); }
+@keyframes deckIn { from { opacity: .4; transform: scale(.96); } }
+.dk-deck textarea, .dk-deck .remark p, .dk-deck .kv .v { user-select: text; -webkit-user-select: text; cursor: auto; }
+.dk-shell { pointer-events: none; z-index: calc(4 - var(--d)); opacity: calc(1 - var(--d) * .16);
+  transform: translateY(calc(var(--d) * 14px)) scale(calc(1 - var(--d) * .04)); }
+.dk-shell .card { opacity: .92; }
+.deck .card.sc[data-status], .card.sc.popup[data-status] { background-color: var(--solid); }
+.dk-shell .card > * { visibility: hidden; }
+.card.sc { transform: none; transform-style: flat; transition: box-shadow .3s; }
+.card.sc::before, .card.sc .shine { display: none; }
+.card.sc .orbit, .card.sc .actions { transform: none; }
+.card.sc[data-status="keep"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)); }
+.card.sc[data-status="remove"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, var(--rem-soft), transparent 70%); }
+.deck .card.sc { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 18px 18px 16px; border-radius: 28px; box-shadow: var(--sh-3); }
+.head { flex: none; padding-right: 52px; }
+.head .badges { margin-bottom: 6px; }
+.head .title { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
+.deck .head .title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.head .facts { margin-top: 10px; gap: 6px; }
+.deck .more, .detail-host .more { display: flex; flex-direction: column; transition: none; }
+.deck .more-inner, .detail-host .more-inner { display: flex; flex-direction: column; flex: 1; min-height: 0; opacity: 1; transition: none; overflow: visible; }
+.deck .more { flex: 1; min-height: 0; }
+.deck .more-inner { overflow: hidden; }
+.deck .mtabs { flex: none; margin-top: 0; }
+.deck .pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 3px; -webkit-overflow-scrolling: touch; }
+.deck .pane[hidden] { display: none; }
+.deck .actions { flex: none; margin-top: 0; }
+.actions .later { grid-column: 1 / -1; min-height: 40px; font-size: 13px; }
+.cell.dk-popup { animation: none; }
+.card.sc.popup { box-shadow: var(--sh-2); }
+.swipe-overlay { position: absolute; inset: 10px; border-radius: 22px; opacity: 0; pointer-events: none; z-index: 6; display: flex; align-items: flex-start; justify-content: center; padding: 22px 14px 0;
+  font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: .08em; text-align: center; }
+.swipe-overlay.right { background: var(--accent-soft); color: var(--accent); border: 3px solid var(--accent); }
+.swipe-overlay.left { background: var(--rem-soft); color: var(--rem); border: 3px solid var(--rem-ring); }
+.swipe-overlay.left.keep { background: var(--keep-soft); color: var(--keep); border-color: var(--keep-ring); }
+.deckinfo { display: flex; justify-content: center; gap: 4px 18px; flex-wrap: wrap; text-align: center; color: var(--muted); font-size: 13px; font-weight: 500; }
+.deckinfo b { color: var(--text); }
+
+/* ---------- Calendar view ---------- */
+.cal { position: relative; z-index: 2; margin: 18px auto 0; max-width: 1000px; display: grid; gap: 12px; scroll-margin-top: 96px; }
+.cal-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal-nav .xbtn { width: 40px; height: 40px; min-height: 40px; font-size: 22px; line-height: 1; padding: 0; }
+.cal-label { font-family: var(--font-display); font-size: 19px; min-width: 156px; text-align: center; }
+.cal-sum { display: flex; gap: 6px 18px; flex-wrap: wrap; color: var(--muted); font-size: 13.5px; }
+.cal-sum b { color: var(--text); }
+.mk { display: inline-flex; align-items: center; gap: 4px; }
+.mk i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.mk.s i { background: var(--accent); } .mk.d i { background: #f59e0b; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-week span { text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.cday { aspect-ratio: 1 / 1; min-height: 50px; min-width: 0; border-radius: 14px; border: 1px solid var(--line); padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+  color: var(--text); background: linear-gradient(150deg, var(--card-a), var(--card-b)); box-shadow: var(--sh-1); }
+.cday.pad { visibility: hidden; box-shadow: none; }
+.cday .dn { font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.cday.today { border-color: var(--accent); box-shadow: var(--sh-1), 0 0 0 1px var(--accent); } .cday.today .dn { color: var(--accent); }
+.cday.sel { color: #fff; background: var(--grad-primary); border-color: transparent; } .cday.sel .dn { color: #fff; }
+.cday.sel .mk.s i { background: #fff; } .cday.sel .mk.d i { background: #fde68a; }
+.cm { display: flex; gap: 2px 6px; flex-wrap: wrap; justify-content: center; font-size: 10.5px; font-weight: 700; line-height: 1.1; }
+@media (min-width: 700px) { .cday { aspect-ratio: auto; min-height: 82px; padding-top: 10px; } .cm { font-size: 12px; } }
+.cal-day { border-radius: 24px; padding: 16px; border: 1px solid var(--stroke); background: linear-gradient(150deg, var(--card-a), var(--card-b)); box-shadow: var(--sh-2); }
+.cal-day h3 { margin: 0; font-family: var(--font-display); font-size: 17px; }
+.cal-sec { margin-top: 14px; }
+.cal-sec h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.cal-sec .cnt { padding: 0 8px; border-radius: 20px; background: var(--line); font-variant-numeric: tabular-nums; }
+.clist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.citem { --st: var(--keep-ring); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--field); cursor: pointer; box-shadow: inset 4px 0 0 var(--st); }
+.citem[data-status="remove"] { --st: var(--rem-ring); }
+.citem .nm { font-family: var(--font-display); font-weight: 600; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.citem .sub { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+@media (hover: hover) { .citem:hover { background: var(--accent-soft); } }
+@media (max-width: 640px) { .citem { grid-template-columns: auto minmax(0, 1fr); } .citem .racts { grid-column: 1 / -1; } .citem .racts .rbtn { flex: 1; justify-content: center; } .cal-label { min-width: 0; flex: 1; } .cal-nav { width: 100%; } }
+
 /* ---------- LITE mode (phones / touch screens): smooth scrolling comes first ---------- */
 html.lite { scroll-behavior: auto; --glass: rgba(255,255,255,.95); --glass-strong: #ffffff; --field: rgba(255,255,255,.9);
   --sh-1: 0 1px 3px rgba(60,50,150,.16); --sh-2: 0 3px 10px rgba(60,50,150,.18); --sh-3: 0 10px 26px rgba(50,40,140,.3); --inset: inset 0 1px 3px rgba(60,70,140,.18); }
@@ -697,6 +787,10 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
 .lite .sheet { box-shadow: var(--sh-2); }
 .lite dialog[open] { animation-duration: .2s; }
 .lite .toast { animation-duration: .25s; }
+.lite .deck .card.sc { box-shadow: var(--sh-2); }
+.lite .sc[data-status="keep"] { box-shadow: var(--sh-1); }
+.lite .dk-deck.enter { animation: none; }
+.lite .dk-shell { transition: none; }
 </style>
 </head>
 <body>
@@ -734,25 +828,23 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   <div id="banner"></div>
 
   <!-- Overview + reports -->
-  <section class="hero" aria-label="Overview">
+  <div class="herobar"><button class="btn btn-sm btn-ghost" id="btnHero" type="button" aria-expanded="true" aria-controls="heroSec"><span class="ico" data-i="layers"></span>Overview &amp; reports<span class="ico chev" data-i="chevron"></span></button></div>
+  <section class="hero" id="heroSec" aria-label="Overview">
     <div class="panel">
       <h2>Overview</h2>
       <div class="overview">
         <div class="tiles">
           <button class="tile t-total" data-status="all" type="button"><div class="lbl"><span class="ico" data-i="layers"></span>Total tasks</div><div class="val" id="vTotal">0</div></button>
-          <button class="tile t-un" data-status="unmarked" type="button"><div class="lbl"><span class="ico" data-i="clock"></span>Unmarked</div><div class="val" id="vUn">0</div></button>
           <button class="tile t-keep" data-status="keep" type="button"><div class="lbl"><span class="ico" data-i="check"></span>Keep In Smart Office</div><div class="val" id="vKeep">0</div></button>
           <button class="tile t-rem" data-status="remove" type="button"><div class="lbl"><span class="ico" data-i="x"></span>Remove from Smart Office</div><div class="val" id="vRem">0</div></button>
         </div>
         <div class="donut-wrap" aria-hidden="true">
           <svg class="donut" viewBox="0 0 168 168">
             <defs>
-              <linearGradient id="dgU" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93a4ff"/><stop offset="1" stop-color="#5b8cff"/></linearGradient>
               <linearGradient id="dgK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
               <linearGradient id="dgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
             </defs>
             <circle class="track" cx="84" cy="84" r="62"/>
-            <circle id="dU" cx="84" cy="84" r="62" stroke="url(#dgU)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
             <circle id="dK" cx="84" cy="84" r="62" stroke="url(#dgK)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
             <circle id="dR" cx="84" cy="84" r="62" stroke="url(#dgR)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
           </svg>
@@ -775,10 +867,9 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   <!-- Toolbar -->
   <section class="toolbar" aria-label="Filters">
     <div class="seg" id="statusTabs" role="tablist" aria-label="Smart Office status">
-      <button type="button" role="tab" data-status="all" class="on">All <span class="n" data-n="all">0</span></button>
-      <button type="button" role="tab" data-status="unmarked">Unmarked <span class="n" data-n="unmarked">0</span></button>
       <button type="button" role="tab" data-status="keep" data-cls="keep"><span class="full">Keep In Smart Office</span><span class="short">Keep</span> <span class="n" data-n="keep">0</span></button>
       <button type="button" role="tab" data-status="remove" data-cls="rem"><span class="full">Remove from Smart Office</span><span class="short">Remove</span> <span class="n" data-n="remove">0</span></button>
+      <button type="button" role="tab" data-status="all">All <span class="n" data-n="all">0</span></button>
     </div>
 
     <div class="filter-row">
@@ -791,14 +882,6 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
         <div class="filter-head"><h3>Filters</h3><button class="btn xbtn" id="fClose" type="button" aria-label="Close filters"><span class="ico" data-i="close"></span></button></div>
         <div class="ms" id="msCat"></div>
         <div class="ms" id="msAssign"></div>
-        <div class="daterange">
-          <div class="seg" id="dateField" role="group" aria-label="Date to filter on">
-            <button type="button" data-f="start" class="on">Start Date</button><button type="button" data-f="due">Due Date</button>
-          </div>
-          <label>From <input class="field" type="date" id="dFrom"></label>
-          <label>To <input class="field" type="date" id="dTo"></label>
-          <div class="err hidden" id="dErr">“From” must be on or before “To”.</div>
-        </div>
         <select class="field" id="sort" aria-label="Sort tasks" style="width:auto;min-width:190px">
           <option value="due-asc">Sort: Due Date (soonest)</option>
           <option value="due-desc">Sort: Due Date (latest)</option>
@@ -813,8 +896,9 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
     <div class="resultbar">
       <div class="resultline" id="resultLine" aria-live="polite"></div>
       <div class="seg viewseg" id="viewToggle" role="group" aria-label="Task view">
-        <button type="button" data-view="cards" aria-pressed="true"><span class="ico" data-i="cards"></span>Cards</button>
+        <button type="button" data-view="deck" aria-pressed="true"><span class="ico" data-i="cards"></span>Deck</button>
         <button type="button" data-view="grid" aria-pressed="false"><span class="ico" data-i="table"></span>Grid</button>
+        <button type="button" data-view="calendar" aria-pressed="false"><span class="ico" data-i="calendar"></span>Calendar</button>
       </div>
     </div>
   </section>
@@ -823,7 +907,11 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   <!-- List -->
   <div class="skel-grid" id="skel" hidden></div>
   <div class="state" id="state" hidden></div>
-  <ul class="grid" id="grid" aria-label="Tasks"></ul>
+  <!-- Deck view: one big card at a time -->
+  <div class="deckwrap" id="deckWrap" hidden>
+    <ul class="deck" id="deck" aria-label="Task deck"></ul>
+    <div class="deckinfo" id="deckInfo" aria-live="polite"></div>
+  </div>
   <div class="tblwrap" id="tblWrap" hidden>
     <div class="tbl" id="tbl" role="table" aria-label="Tasks table">
       <div class="thead" role="row">
@@ -834,7 +922,25 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
     </div>
     <div id="tblSentinel"></div>
   </div>
-  <div id="sentinel"></div>
+
+  <!-- Calendar view -->
+  <section class="cal" id="calWrap" hidden aria-label="Calendar view">
+    <div class="cal-top">
+      <div class="cal-nav">
+        <button class="btn btn-sm xbtn" id="calPrev" type="button" aria-label="Previous month">&#8249;</button>
+        <b class="cal-label" id="calLabel"></b>
+        <button class="btn btn-sm xbtn" id="calNext" type="button" aria-label="Next month">&#8250;</button>
+        <button class="btn btn-sm" id="calToday" type="button">Today</button>
+      </div>
+      <div class="seg" id="calMode" role="group" aria-label="Dates to show">
+        <button type="button" data-m="both" class="on">Start + Due</button><button type="button" data-m="start">Start Date</button><button type="button" data-m="due">Due Date</button>
+      </div>
+    </div>
+    <div class="cal-sum" id="calSum"></div>
+    <div class="cal-week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-day" id="calDay"></div>
+  </section>
 </main>
 
 <div id="toasts" aria-live="polite" aria-atomic="false"></div>
@@ -1020,6 +1126,7 @@ function fingerprintOf(rec) {
 
 /* --- dates --- */
 const pad2 = n => String(n).padStart(2, '0');
+const ymdLocal = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 const isoToDMY = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
 const deviceTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || CONFIG.DEFAULT_TZ; } catch (e) { return CONFIG.DEFAULT_TZ; } };
 function zoned(ms) {
@@ -1081,6 +1188,7 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   dock: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   cards: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  later: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16"/>'
 };
 const icoHTML = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -1142,7 +1250,7 @@ function svgToPng(svg, size) {
 const S = {
   tasks: new Map(),            // id -> task
   meta: {},                    // server meta (columns, last upload ...)
-  filters: { status: 'all', cats: new Set(), assignees: new Set(), from: '', to: '', dateField: 'start', q: '', sort: 'due-asc' },
+  filters: { status: 'keep', cats: new Set(), assignees: new Set(), q: '', sort: 'due-asc' },   // everything is in Keep In Smart Office until it is removed
   open: new Set(),             // expanded card ids
   tab: new Map(),              // id -> 'details' | 'remarks'
   remarks: new Map(),          // id -> [remarks] (loaded lazily)
@@ -1154,7 +1262,10 @@ const S = {
   loaded: false, loadFailed: false, offline: false, syncing: false,
   since: 0, lastSyncAt: 0, deferredRender: false, pendingIds: new Set(),
   plan: null, uploading: false,
-  view: (() => { try { return localStorage.getItem('st_view') === 'grid' ? 'grid' : 'cards'; } catch (e) { return 'cards'; } })(),
+  view: (() => { try { const v = localStorage.getItem('st_view'); return v === 'grid' || v === 'calendar' ? v : 'deck'; } catch (e) { return 'deck'; } })(),
+  back: new Map((() => { try { return JSON.parse(localStorage.getItem('st_back') || '[]'); } catch (e) { return []; } })()),   // id -> order stamp of cards sent to the back of the deck (this device)
+  backMax: 0,
+  cal: { y: new Date().getFullYear(), m: new Date().getMonth(), sel: ymdLocal(new Date()), mode: (() => { try { const m = localStorage.getItem('st_calmode'); return m === 'start' || m === 'due' ? m : 'both'; } catch (e) { return 'both'; } })() },
   rowEls: new Map(),           // id -> <tr> (grid view)
   detailId: null               // task id shown in the detail popup (grid view)
 };
@@ -1208,7 +1319,7 @@ async function api(action, payload = {}, { retries = 0, timeout = 70000 } = {}) 
 }
 
 /* ===== 7. DATA: merge, bootstrap, Excel parsing and diff ================= */
-const statusOf = t => (t && t.smartStatus === 'keep') ? 'keep' : (t && t.smartStatus === 'remove') ? 'remove' : 'unmarked';
+const statusOf = t => (t && t.smartStatus === 'remove') ? 'remove' : 'keep';   // default: everything stays in Keep In Smart Office
 
 function mergeTasks(list) {
   const changed = [];
@@ -1350,8 +1461,6 @@ function buildPlan(ds) {
 }
 
 /* ===== 8. RENDER ========================================================= */
-const grid = () => $('#grid');
-
 /* --- toasts --- */
 function toast({ kind = 'info', title = '', text = '', action = null, ms = 4200 } = {}) {
   const icon = kind === 'ok' ? 'check' : kind === 'err' ? 'alert' : 'info';
@@ -1387,12 +1496,6 @@ function matches(t, ignoreStatus) {
   if (!ignoreStatus && f.status !== 'all' && statusOf(t) !== f.status) return false;
   if (f.cats.size && !f.cats.has(catOf(t))) return false;
   if (f.assignees.size && !f.assignees.has(whoOf(t))) return false;
-  if (f.from || f.to) {
-    const iso = f.dateField === 'due' ? t.dueISO : t.startISO;
-    if (!iso) return false;
-    if (f.from && iso < f.from) return false;
-    if (f.to && iso > f.to) return false;
-  }
   const q = f.q.trim().toLowerCase();
   if (q && !((t.name || '') + '\n' + (t.description || '') + '\n' + (t.assignTo || '')).toLowerCase().includes(q)) return false;
   return true;
@@ -1405,7 +1508,10 @@ const isoCmp = (field, dir) => (a, b) => {
   return x === y ? nameCmp(a, b) : (x < y ? -dir : dir);
 };
 const SORTS = { 'due-asc': isoCmp('dueISO', 1), 'due-desc': isoCmp('dueISO', -1), 'start-desc': isoCmp('startISO', -1), 'start-asc': isoCmp('startISO', 1), 'name-asc': nameCmp };
-const getFiltered = () => [...S.tasks.values()].filter(t => matches(t)).sort(SORTS[S.filters.sort] || SORTS['due-asc']);
+const getFiltered = () => {
+  const list = [...S.tasks.values()].filter(t => matches(t)).sort(SORTS[S.filters.sort] || SORTS['due-asc']);
+  return S.view === 'deck' ? deckOrder(list) : list;
+};
 
 /* --- overview / chrome --- */
 function animateNumber(el, to) {
@@ -1414,20 +1520,20 @@ function animateNumber(el, to) {
   const t0 = performance.now(), dur = 700;
   (function step(t) { const p = clamp((t - t0) / dur, 0, 1), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if (p < 1 && el._v === to) requestAnimationFrame(step); else el.textContent = to; })(t0);
 }
-function counts() { const c = { all: 0, unmarked: 0, keep: 0, remove: 0 }; S.tasks.forEach(t => { c.all++; c[statusOf(t)]++; }); return c; }
+function counts() { const c = { all: 0, keep: 0, remove: 0 }; S.tasks.forEach(t => { c.all++; c[statusOf(t)]++; }); return c; }
 
 function updateChrome() {
   const c = counts();
-  animateNumber($('#vTotal'), c.all); animateNumber($('#vUn'), c.unmarked); animateNumber($('#vKeep'), c.keep); animateNumber($('#vRem'), c.remove);
+  animateNumber($('#vTotal'), c.all); animateNumber($('#vKeep'), c.keep); animateNumber($('#vRem'), c.remove);
   $('#dTotal').textContent = c.all; $('#cKeep').textContent = c.keep; $('#cRem').textContent = c.remove;
   const C = 2 * Math.PI * 62, tot = c.all || 1;
-  const lu = C * c.unmarked / tot, lk = C * c.keep / tot, lr = C * c.remove / tot;
-  [['dU', 0, lu], ['dK', lu, lk], ['dR', lu + lk, lr]].forEach(([id, off, len]) => {
+  const lk = C * c.keep / tot, lr = C * c.remove / tot;
+  [['dK', 0, lk], ['dR', lk, lr]].forEach(([id, off, len]) => {
     const el = $('#' + id); el.setAttribute('stroke-dasharray', (c.all ? Math.max(0, len - (len > 3 ? 2 : 0)) : 0) + ' ' + (C + 10)); el.setAttribute('stroke-dashoffset', -off);
   });
   $$('#statusTabs button').forEach(b => { const on = b.dataset.status === S.filters.status; b.className = on ? 'on ' + (b.dataset.cls || '') : ''; b.setAttribute('aria-selected', on); $('[data-n]', b).textContent = c[b.dataset.status]; });
   $$('.tile').forEach(b => b.classList.toggle('active', b.dataset.status === S.filters.status));
-  const f = S.filters, nf = (f.cats.size ? 1 : 0) + (f.assignees.size ? 1 : 0) + ((f.from || f.to) ? 1 : 0) + (f.q.trim() ? 1 : 0);
+  const f = S.filters, nf = (f.cats.size ? 1 : 0) + (f.assignees.size ? 1 : 0) + (f.q.trim() ? 1 : 0);
   const fc = $('#fCount'); fc.textContent = nf; fc.classList.toggle('hidden', !nf);
   $('#resultLine').replaceChildren(...[h('span', null, 'Showing ', h('b', { text: S.list.length }), ' of ', h('b', { text: c.all }), ' ', plural(c.all, 'task', 'tasks')),
     nf ? h('button', { class: 'linkbtn', type: 'button', text: 'Clear filters', onclick: clearFilters }) : null].filter(Boolean));
@@ -1484,13 +1590,6 @@ function initFilters() {
   msAll = [msCat, msAssign];
   $('#q').addEventListener('input', debounce(e => { f.q = e.target.value; render({ animate: true }); }, 160));
   $('#sort').addEventListener('change', e => { f.sort = e.target.value; render({ animate: true }); });
-  $$('#dateField button').forEach(b => b.addEventListener('click', () => { f.dateField = b.dataset.f; $$('#dateField button').forEach(x => x.classList.toggle('on', x === b)); if (f.from || f.to) render({ animate: true }); }));
-  const onDate = () => {
-    const from = $('#dFrom').value, to = $('#dTo').value, bad = from && to && from > to;
-    $('#dErr').classList.toggle('hidden', !bad); if (bad) return;
-    f.from = from; f.to = to; render({ animate: true });
-  };
-  $('#dFrom').addEventListener('change', onDate); $('#dTo').addEventListener('change', onDate);
   $('#btnClear').addEventListener('click', clearFilters);
   $$('#statusTabs button').forEach(b => b.addEventListener('click', () => setStatusTab(b.dataset.status)));
   $$('.tile').forEach(b => b.addEventListener('click', () => setStatusTab(b.dataset.status)));
@@ -1501,27 +1600,30 @@ function initFilters() {
 }
 function setStatusTab(s) { S.filters.status = s; render({ animate: true }); }
 function clearFilters() {
-  const f = S.filters; f.cats.clear(); f.assignees.clear(); f.from = f.to = ''; f.q = '';
-  $('#dFrom').value = $('#dTo').value = $('#q').value = ''; $('#dErr').classList.add('hidden');
+  const f = S.filters; f.cats.clear(); f.assignees.clear(); f.q = '';
+  $('#q').value = '';
   render({ animate: true });
 }
 
 /* --- main render --- */
 function render({ animate = true } = {}) {
   S.list = getFiltered();
-  const asGrid = S.view === 'grid', g = grid(), wrap = $('#tblWrap');
+  const v = S.view, wrap = $('#tblWrap');
   // a silent re-render (animate:false) keeps the rows already on screen and the scroll position
-  const keepRows = animate ? 0 : S.rendered, pageY = animate ? 0 : scrollY, keepTop = asGrid && !animate && tblScrolls() ? wrap.scrollTop : 0;
-  g.classList.toggle('noanim', !animate);
-  g.replaceChildren(); $('#tbody').replaceChildren(); S.cardEls.clear(); S.rowEls.clear(); S.rendered = 0;
+  const keepRows = animate ? 0 : S.rendered, pageY = animate ? 0 : scrollY, keepTop = v === 'grid' && !animate && tblScrolls() ? wrap.scrollTop : 0;
+  $('#tbody').replaceChildren(); $('#deck').replaceChildren(); S.cardEls.clear(); S.rowEls.clear(); S.rendered = 0;
   if (S.detailId) { const li = $('#detailHost .cell'); if (li) S.cardEls.set(S.detailId, li); }   // keep the open popup live
   updateChrome();
-  const hideGrid = updateState();
-  g.hidden = asGrid; wrap.hidden = !asGrid || hideGrid;
-  if (!hideGrid) {
-    renderChunk();
-    if (keepRows) { while (S.rendered < Math.min(keepRows, S.list.length)) renderChunk(); if (keepTop) wrap.scrollTop = keepTop; if (pageY) scrollTo({ top: pageY, behavior: 'instant' }); }
-    fillViewport();
+  const hide = updateState();
+  $('#deckWrap').hidden = v !== 'deck' || hide; wrap.hidden = v !== 'grid' || hide; $('#calWrap').hidden = v !== 'calendar' || hide;
+  if (!hide) {
+    if (v === 'deck') renderDeck();
+    else if (v === 'calendar') paintCalendar();
+    else {
+      renderChunk();
+      if (keepRows) { while (S.rendered < Math.min(keepRows, S.list.length)) renderChunk(); if (keepTop) wrap.scrollTop = keepTop; if (pageY) scrollTo({ top: pageY, behavior: 'instant' }); }
+      fillViewport();
+    }
   }
   S.deferredRender = false; S.pendingIds.clear();
 }
@@ -1533,12 +1635,13 @@ function applyChanges(ids) {
   if (next.length !== cur.length) return false;
   for (let i = 0; i < next.length; i++) if (next[i].id !== cur[i].id) return false;
   S.list = next;
-  for (const id of ids) {
-    const t = S.tasks.get(id); if (!t) continue;
-    if (S.view === 'grid') { const old = S.rowEls.get(id); if (old) { const nr = createRow(t); old.replaceWith(nr); S.rowEls.set(id, nr); } }
-    else { const old = S.cardEls.get(id); if (old && !old.closest('#detailHost')) { const nl = createCell(t, 0); nl.style.animation = 'none'; old.replaceWith(nl); S.cardEls.set(id, nl); } }
-    if (S.detailId === id) { const li = createCell(t, 0); li.style.animation = 'none'; S.cardEls.set(id, li); $('#detailHost').replaceChildren(li); }
+  if (S.view === 'deck') { if (ids.some(id => next.slice(0, DECK_MAX).some(t => t.id === id))) renderDeck(); }
+  else if (S.view === 'calendar') paintCalendar();
+  else for (const id of ids) {
+    const t = S.tasks.get(id), old = S.rowEls.get(id);
+    if (t && old) { const nr = createRow(t); old.replaceWith(nr); S.rowEls.set(id, nr); }
   }
+  if (S.detailId && ids.includes(S.detailId)) { const t = S.tasks.get(S.detailId); if (t) { const li = createCell(t, 'popup'); S.cardEls.set(S.detailId, li); $('#detailHost').replaceChildren(li); } }
   updateChrome();
   return true;
 }
@@ -1549,15 +1652,16 @@ function flushDeferred() {
   const ids = [...S.pendingIds]; S.deferredRender = false; S.pendingIds.clear();
   if (!ids.length || !applyChanges(ids)) render({ animate: false });
 }
-/** Drop one card / row from the screen (it no longer matches the active filter) without re-rendering the list. */
+/** Drop one row from the grid (it no longer matches the active filter) without re-rendering the list. */
 function removeFromView(id) {
-  const map = S.view === 'grid' ? S.rowEls : S.cardEls, el = map.get(id);
+  const el = S.rowEls.get(id);
   const i = S.list.findIndex(t => t.id === id); if (i >= 0) { S.list.splice(i, 1); if (i < S.rendered) S.rendered--; }
-  if (el && !el.closest('#detailHost')) el.remove();
-  map.delete(id);
+  if (el) el.remove();
+  S.rowEls.delete(id);
   updateChrome();
   if (!S.list.length) render({ animate: false }); else fillViewport();
 }
+
 function orbHTML() { return `<div class="orb" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i><div class="sphere"><span class="ico">${icoHTML('upload')}</span></div></div>`; }
 function updateState() {
   const st = $('#state'), sk = $('#skel');
@@ -1584,24 +1688,15 @@ function updateState() {
 }
 
 function renderChunk() {
-  if (S.view === 'grid') {
-    const tb = $('#tbody'), end = Math.min(S.list.length, S.rendered + (LITE ? 24 : 40)), frag = document.createDocumentFragment();
-    for (let i = S.rendered; i < end; i++) { const tr = createRow(S.list[i]); S.rowEls.set(S.list[i].id, tr); frag.append(tr); }
-    tb.append(frag); S.rendered = end; return;
-  }
-  const g = grid(), end = Math.min(S.list.length, S.rendered + (LITE ? 8 : 24)), frag = document.createDocumentFragment(), start = S.rendered;
-  for (let i = start; i < end; i++) { const li = createCell(S.list[i], i - start); S.cardEls.set(S.list[i].id, li); frag.append(li); }
-  g.append(frag); S.rendered = end;
+  const tb = $('#tbody'), end = Math.min(S.list.length, S.rendered + (LITE ? 24 : 40)), frag = document.createDocumentFragment();
+  for (let i = S.rendered; i < end; i++) { const tr = createRow(S.list[i]); S.rowEls.set(S.list[i].id, tr); frag.append(tr); }
+  tb.append(frag); S.rendered = end;
 }
 function fillViewport() {
-  if (S.view === 'grid') {
-    const w = $('#tblWrap'), s = $('#tblSentinel');
-    const limit = () => tblScrolls() ? w.getBoundingClientRect().bottom + 500 : innerHeight + 600;   // inner scroller (desktop) or the page (phones)
-    for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < limit(); n++) renderChunk();
-    return;
-  }
-  const s = $('#sentinel');
-  for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < innerHeight + 700; n++) renderChunk();
+  if (S.view !== 'grid') return;
+  const w = $('#tblWrap'), s = $('#tblSentinel');
+  const limit = () => tblScrolls() ? w.getBoundingClientRect().bottom + 500 : innerHeight + 600;   // inner scroller (desktop) or the page (phones)
+  for (let n = 0; n < 12 && S.rendered < S.list.length && s.getBoundingClientRect().top < limit(); n++) renderChunk();
 }
 const sentinelObserver = new IntersectionObserver(() => fillViewport(), { rootMargin: '700px' });
 
@@ -1620,21 +1715,20 @@ function clampVal(text) {
   else v.classList.remove('clamp');
   return wrap;
 }
-const statusLabel = s => s === 'keep' ? 'Kept in Smart Office' : s === 'remove' ? 'Removed from Smart Office' : 'Not yet marked';
-const statusIcon = s => s === 'keep' ? 'check' : s === 'remove' ? 'x' : 'clock';
-const changedSinceMarked = t => statusOf(t) !== 'unmarked' && t.changeType === 'updated' && (t.dataChangedAt || 0) > (t.statusUpdatedAt || 0);
+const statusLabel = s => s === 'remove' ? 'Removed from Smart Office' : 'Kept in Smart Office';
+const statusIcon = s => s === 'remove' ? 'x' : 'check';
+const changedSinceMarked = t => (t.smartStatus === 'keep' || t.smartStatus === 'remove') && t.changeType === 'updated' && (t.dataChangedAt || 0) > (t.statusUpdatedAt || 0);
 
 function badgesFor(t, skipStatus) {
   const out = [], s = statusOf(t), isLatest = S.meta.lastUploadId && t.lastChangedUploadId === S.meta.lastUploadId;
   if (isLatest && t.changeType === 'new') out.push(h('span', { class: 'badge new' }, ico('sparkle'), 'New'));
   if (isLatest && t.changeType === 'updated') out.push(h('span', { class: 'badge upd' }, ico('refresh'), 'Updated'));
-  if (!skipStatus && s === 'keep') out.push(h('span', { class: 'badge st-keep' }, ico('check'), 'Keep'));
   if (!skipStatus && s === 'remove') out.push(h('span', { class: 'badge st-rem' }, ico('x'), 'Remove'));
   if (changedSinceMarked(t)) out.push(h('span', { class: 'badge chg', title: 'This task was modified by a later upload, after you marked it' }, ico('alert'), 'Changed since marked'));
   return out;
 }
 
-/** The expandable part of a card (Details / SM Sir's Remarks tabs). Built lazily: a closed card is only its summary + buttons. */
+/** The expandable part of a card (Details / SM Sir's Remarks tabs). The panes are always visible. */
 function buildMore(t, tab) {
   const extraCols = asArray(S.meta.columns).filter(c => c && c.key && c.key.startsWith('x_'));
   const nRem = t.smRemarkCount || 0;
@@ -1664,32 +1758,41 @@ function buildMore(t, tab) {
     details, remarksPane));
 }
 
-function createCell(t, i) {
-  const id = t.id, s = statusOf(t), isOpen = S.open.has(id), tab = S.tab.get(id) || 'details';
-  const li = h('li', { class: 'cell', style: '--i:' + i, dataset: { id } });
-  const card = h('article', { class: 'card' + (isOpen ? ' open' : ''), dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') });
-  const summary = h('div', { class: 'summary', role: 'button', tabindex: '0', 'aria-expanded': String(isOpen), dataset: { act: 'toggle' } },
+/** Head of a card: badges, title and the key facts. */
+function headOf(t) {
+  const start = trimOr(t.startDate && (isoToDMY(t.startISO) || String(t.startDate).trim())), due = trimOr(isoToDMY(t.dueISO) || t.dueDate);
+  return h('div', { class: 'head' },
     h('div', { class: 'badges' }, ...badgesFor(t)),
     h('div', { class: 'title', text: trimOr(t.name, 'Untitled task') }),
     h('div', { class: 'facts' },
-      h('div', { class: 'fact' }, ico('calendar'), h('span', null, 'Start ', h('b', { text: trimOr(t.startDate && (isoToDMY(t.startISO) || String(t.startDate).trim())) }))),
+      h('div', { class: 'fact' }, ico('calendar'), h('span', null, 'Start ', h('b', { text: start }), '  ·  Due ', h('b', { text: due }))),
       h('div', { class: 'fact' }, ico('tag'), chipFor('', trimOr(t.category))),
       h('div', { class: 'fact' }, ico('user'), h('span', { text: trimOr(t.assignTo) }))));
+}
 
-
-
+/** One task card. mode: 'deck' = the big top card (swipeable) · 'shell' = a plain card waiting behind it · 'popup' = the detail popup of the grid / calendar.
+ *  Every card shows the full details and the SM Sir's Remarks tab straight away. */
+function createCell(t, mode = 'popup', index = 0) {
+  const id = t.id, s = statusOf(t), tab = S.tab.get(id) || 'details';
+  const li = h('li', { class: 'cell dk-' + mode, dataset: { id } });
+  if (mode === 'shell') {
+    li.style.setProperty('--d', index); li.setAttribute('aria-hidden', 'true');
+    li.append(h('article', { class: 'card sc shell', dataset: { id, status: s } }, headOf(t)));
+    return li;
+  }
+  const card = h('article', { class: 'card sc ' + mode, dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') });
   const actions = h('div', { class: 'actions' },
     h('button', { class: 'btn keep' + (s === 'keep' ? ' on' : ''), type: 'button', dataset: { act: 'keep' }, 'aria-pressed': String(s === 'keep') }, ico('check'), 'Keep In Smart Office'),
-    h('button', { class: 'btn rem' + (s === 'remove' ? ' on' : ''), type: 'button', dataset: { act: 'remove' }, 'aria-pressed': String(s === 'remove') }, ico('x'), 'Remove from Smart Office'));
-
-  card.append(h('span', { class: 'shine' }), h('span', { class: 'fxlayer' }),
-    h('div', { class: 'orbit', title: statusLabel(s) }, ico(statusIcon(s))), summary, ...(isOpen ? [buildMore(t, tab)] : []), actions);   // the heavy details / remarks body is built on first open
+    h('button', { class: 'btn rem' + (s === 'remove' ? ' on' : ''), type: 'button', dataset: { act: 'remove' }, 'aria-pressed': String(s === 'remove') }, ico('x'), 'Remove from Smart Office'),
+    mode === 'deck' && h('button', { class: 'btn btn-ghost later', type: 'button', dataset: { act: 'later' } }, ico('later'), 'See this later'));
+  card.append(h('span', { class: 'fxlayer' }), h('div', { class: 'orbit', title: statusLabel(s) }, ico(statusIcon(s))), headOf(t), buildMore(t, tab), actions);
+  if (mode === 'deck') card.prepend(h('div', { class: 'swipe-overlay' }));
   li.append(card);
-  if (tab === 'remarks' && isOpen) queueMicrotask(() => { paintRemarks(id); const r = S.remarks.get(id); if (!(r instanceof Array) && r !== 'loading') loadRemarks(id); });
+  if (tab === 'remarks') queueMicrotask(() => { paintRemarks(id); const r = S.remarks.get(id); if (!(r instanceof Array) && r !== 'loading') loadRemarks(id); });
   return li;
 }
 
-/** Update only what a status/remark change touches (keeps open state, tilt and animations intact). */
+/** Update only what a status/remark change touches. */
 function patchCard(t) {
   patchRow(t);
   const li = S.cardEls.get(t.id); if (!li) return;
@@ -1703,71 +1806,212 @@ function patchCard(t) {
   const rc = $('.rc', card); if (rc && String(rc.textContent) !== String(t.smRemarkCount || 0)) { rc.textContent = t.smRemarkCount || 0; rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump'); }
 }
 
-/* --- interactions on the grid (event delegation) --- */
-/** Click / keyboard / draft handling shared by the card list and the detail popup. */
+/* --- interactions on the cards (event delegation) --- */
+/** Click / keyboard / draft handling shared by the deck and the detail popup. */
 function bindCardEvents(root) {
   root.addEventListener('click', e => {
     const a = e.target.closest('[data-act]'); if (!a || !root.contains(a)) return;
     const li = a.closest('.cell'), id = li && li.dataset.id; if (!id) return;
+    const inDeck = li.classList.contains('dk-deck');
     switch (a.dataset.act) {
-      case 'toggle': toggleCard(id); break;
-      case 'keep': case 'remove': setStatus(id, a.dataset.act, a); break;
+      case 'keep': case 'remove': inDeck ? deckAct(id, a.dataset.act) : setStatus(id, a.dataset.act, a); break;
+      case 'later': deckAct(id, 'later'); break;
       case 'tab': setTab(id, a.dataset.tab); break;
       case 'addRemark': addRemark(id); break;
       case 'retryRemarks': loadRemarks(id, true); break;
-      case 'more': { const v = $('.clamp, .v', a.parentElement), open = a.getAttribute('aria-expanded') === 'true'; $('.v', a.parentElement).classList.toggle('clamp', open); a.setAttribute('aria-expanded', String(!open)); a.textContent = open ? 'Show more' : 'Show less'; break; }
+      case 'more': { const open = a.getAttribute('aria-expanded') === 'true'; $('.v', a.parentElement).classList.toggle('clamp', open); a.setAttribute('aria-expanded', String(!open)); a.textContent = open ? 'Show more' : 'Show less'; break; }
     }
   });
   root.addEventListener('keydown', e => {
     const li = e.target.closest('.cell'); if (!li) return;
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('summary')) { e.preventDefault(); toggleCard(li.dataset.id); }
-    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.tagName === 'TEXTAREA') { e.preventDefault(); addRemark(li.dataset.id); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.tagName === 'TEXTAREA') { e.preventDefault(); addRemark(li.dataset.id); }
   });
   root.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const li = e.target.closest('.cell'); if (li) S.drafts.set(li.dataset.id, e.target.value); } });
   root.addEventListener('focusout', () => { if (S.deferredRender) setTimeout(flushDeferred, 50); });
 }
 
 function initGrid() {
-  const g = grid();
-  bindCardEvents(g); bindCardEvents($('#detailHost')); initTable();
-
-  /* 3-D pointer tilt (mouse only; calmer on an open card) */
-  let tiltEl = null, last = null, raf = 0;
-  const reset = el => { if (!el) return; el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.classList.remove('tilting'); };
-  g.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || !CAN_HOVER.matches || RM.matches) return;
-    last = e; if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0; const card = last.target.closest && last.target.closest('.card');
-      if (tiltEl && tiltEl !== card) reset(tiltEl);
-      tiltEl = card; if (!card) return;
-      const r = card.getBoundingClientRect(), px = (last.clientX - r.left) / r.width, py = (last.clientY - r.top) / r.height, max = card.classList.contains('open') ? 2 : 7;
-      card.style.setProperty('--ry', ((px - .5) * 2 * max).toFixed(2) + 'deg'); card.style.setProperty('--rx', (-(py - .5) * 2 * max).toFixed(2) + 'deg');
-      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%'); card.style.setProperty('--my', (py * 100).toFixed(1) + '%'); card.classList.add('tilting');
-    });
-  });
-  g.addEventListener('pointerleave', () => { reset(tiltEl); tiltEl = null; });
-  sentinelObserver.observe($('#sentinel'));
+  bindCardEvents($('#deck')); bindCardEvents($('#detailHost')); initTable(); initCalendar();
+  sentinelObserver.observe($('#tblSentinel'));
 }
 
 function cardOf(id) { const li = S.cardEls.get(id); return li ? $('.card', li) : null; }
-function toggleCard(id) {
-  if (S.detailId === id) return;
-  const card = cardOf(id); if (!card) return;
-  const open = !S.open.has(id);
-  open ? S.open.add(id) : S.open.delete(id);
-  if (open && !$('.more', card)) { $('.actions', card).before(buildMore(S.tasks.get(id), S.tab.get(id) || 'details')); void card.offsetWidth; }
-  card.classList.toggle('open', open); $('.summary', card).setAttribute('aria-expanded', String(open));
-  if (open) {
-    if ((S.tab.get(id) || 'details') === 'remarks') { paintRemarks(id); const r = S.remarks.get(id); if (!(r instanceof Array) && r !== 'loading') loadRemarks(id); }
-    setTimeout(() => { const r = card.getBoundingClientRect(); if (r.bottom > innerHeight - 10 && r.top > 80) card.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' }); }, 420);
-  }
-}
 function setTab(id, tab) {
   const card = cardOf(id); if (!card) return; S.tab.set(id, tab);
   $$('.mtabs button', card).forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   $('.pane-details', card).hidden = tab !== 'details'; $('.pane-remarks', card).hidden = tab !== 'remarks';
   if (tab === 'remarks') { paintRemarks(id); if (!S.remarks.has(id)) loadRemarks(id); if (CAN_HOVER.matches) $('textarea', card).focus({ preventScroll: true }); }
+}
+
+/* --- deck view: one big card at a time, swipe it away --- */
+const DECK_MAX = 3;       // the top card + two plain cards peeking out behind it
+let deckBusy = false;
+const leftAction = t => statusOf(t) === 'remove' ? 'keep' : 'remove';
+
+function deckOrder(list) {   // cards the person sent "to the back" go after everything else, oldest first
+  if (!S.back.size) return list;
+  const front = [], back = [];
+  for (const t of list) (S.back.has(t.id) ? back : front).push(t);
+  back.sort((a, b) => S.back.get(a.id) - S.back.get(b.id));
+  return front.concat(back);
+}
+function saveBack() {
+  try {
+    if (S.loaded) for (const k of [...S.back.keys()]) if (!S.tasks.has(k)) S.back.delete(k);
+    localStorage.setItem('st_back', JSON.stringify([...S.back]));
+  } catch (e) { /* private mode */ }
+}
+function sendToBack(id) { S.backMax = Math.max(S.backMax + 1, Date.now()); S.back.set(id, S.backMax); saveBack(); }
+
+function renderDeck() {
+  const box = $('#deck'); box.replaceChildren();
+  const n = Math.min(S.list.length, DECK_MAX);
+  for (let i = n - 1; i >= 0; i--) {
+    const t = S.list[i], li = createCell(t, i === 0 ? 'deck' : 'shell', i);
+    box.append(li);
+    if (i === 0) { S.cardEls.set(t.id, li); li.classList.add('enter'); attachSwipe(li, t.id); }
+  }
+  paintDeckInfo();
+}
+function paintDeckInfo() {
+  const n = S.list.length, top = S.list[0], left = top && leftAction(top) === 'keep' ? 'Keep In Smart Office' : 'Remove from Smart Office';
+  $('#deckInfo').replaceChildren(
+    h('span', null, h('b', { text: n }), ' ', plural(n, 'card', 'cards'), ' in this deck'),
+    h('span', { class: 'hint', text: '← swipe left: ' + left + '   ·   swipe right: see it later →' }));
+}
+
+function flyOut(li, dir, done) {
+  if (RM.matches) { done(); return; }
+  li.classList.add('flying');
+  li.style.transition = 'transform .32s ease-out, opacity .32s ease-out';
+  li.style.transform = `translate3d(${dir === 'right' ? '' : '-'}${Math.max(innerWidth, 500)}px, 40px, 0) rotate(${dir === 'right' ? 24 : -24}deg)`;
+  li.style.opacity = '0';
+  setTimeout(done, 300);
+}
+/** action: 'later' (card goes to the back of the deck) · 'remove' / 'keep' (status change, then the next card shows). */
+function deckAct(id, action) {
+  const t = S.tasks.get(id), li = S.cardEls.get(id); if (!t || !li || deckBusy) return;
+  const isStatus = action === 'keep' || action === 'remove';
+  if (isStatus && (statusOf(t) === action || offlineGuard())) return;
+  deckBusy = true;
+  flyOut(li, action === 'later' ? 'right' : 'left', () => {
+    deckBusy = false;
+    const prev = statusOf(t);
+    if (action === 'later') sendToBack(id);
+    else {
+      setStatus(id, action, null, { quiet: true });
+      if (matches(t)) sendToBack(id);      // still part of this deck (the "All" tab): move it out of the way
+      toast({ kind: 'ok', title: action === 'remove' ? 'Moved to Remove from Smart Office' : 'Moved to Keep In Smart Office', text: cut(t.name, 70), ms: 6000,
+        action: { label: 'Undo', fn: () => { S.back.delete(id); saveBack(); setStatus(id, prev); } } });
+    }
+    render({ animate: false });
+  });
+}
+
+function attachSwipe(li, id) {
+  let sx = 0, sy = 0, dx = 0, tracking = false, drag = false, pid = 0, raf = 0;
+  const ov = $('.swipe-overlay', li), TH = Math.min(110, innerWidth * .28);
+  const paint = () => {
+    raf = 0;
+    li.style.transform = `translate3d(${dx}px, 0, 0) rotate(${dx / 24}deg)`;
+    if (Math.abs(dx) < 24) { ov.style.opacity = '0'; return; }
+    const t = S.tasks.get(id), left = dx < 0;
+    ov.className = 'swipe-overlay ' + (left ? 'left' + (t && leftAction(t) === 'keep' ? ' keep' : '') : 'right');
+    ov.textContent = left ? (t && leftAction(t) === 'keep' ? 'KEEP IN SMART OFFICE' : 'REMOVE FROM SMART OFFICE') : 'SEE THIS LATER';
+    ov.style.opacity = String(Math.min(Math.abs(dx) / TH, 1));
+  };
+  const reset = () => { li.classList.remove('dragging'); li.style.transform = ''; ov.style.opacity = '0'; };
+  li.addEventListener('pointerdown', e => {
+    if (deckBusy || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, textarea, input, select, a, .mtabs')) return;
+    tracking = true; drag = false; sx = e.clientX; sy = e.clientY; dx = 0; pid = e.pointerId;
+  });
+  li.addEventListener('pointermove', e => {
+    if (!tracking || e.pointerId !== pid) return;
+    const mx = e.clientX - sx, my = e.clientY - sy;
+    if (!drag) {
+      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3) { drag = true; li.classList.add('dragging'); try { li.setPointerCapture(pid); } catch (err) { /* ignore */ } }
+      else return;
+    }
+    dx = mx; if (!raf) raf = requestAnimationFrame(paint);
+  });
+  const finish = cancel => {
+    if (!tracking) return; tracking = false;
+    if (!drag) return; drag = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    const t = S.tasks.get(id);
+    if (!cancel && dx > TH) { li.classList.remove('dragging'); deckAct(id, 'later'); }
+    else if (!cancel && dx < -TH && t) { li.classList.remove('dragging'); deckAct(id, leftAction(t)); }
+    else reset();
+  };
+  li.addEventListener('pointerup', () => finish(false));
+  li.addEventListener('pointercancel', () => finish(true));
+}
+
+/* --- calendar view: tasks on their Start Date and / or Due Date --- */
+const pushTo = (m, k, t) => { const a = m.get(k); a ? a.push(t) : m.set(k, [t]); };
+const longDay = iso => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+function calItem(t, kind) {
+  const s = statusOf(t), due = trimOr(isoToDMY(t.dueISO) || t.dueDate), start = trimOr(isoToDMY(t.startISO) || t.startDate);
+  return h('li', { class: 'citem', role: 'button', tabindex: '0', dataset: { id: t.id, status: s } },
+    h('span', { class: 'sdot', title: statusLabel(s) }, ico(statusIcon(s))),
+    h('div', { class: 'cmain' }, h('div', { class: 'nm', text: trimOr(t.name, 'Untitled task') }),
+      h('div', { class: 'sub', text: [trimOr(t.category), trimOr(t.assignTo), kind === 'start' ? 'Due ' + due : 'Start ' + start].join(' · ') })),
+    h('div', { class: 'racts' },
+      h('button', { class: 'rbtn keep' + (s === 'keep' ? ' on' : ''), type: 'button', dataset: { act: 'keep' }, 'aria-pressed': String(s === 'keep'), title: 'Keep In Smart Office' }, ico('check'), h('span', { class: 'lbl', text: 'Keep' })),
+      h('button', { class: 'rbtn rem' + (s === 'remove' ? ' on' : ''), type: 'button', dataset: { act: 'remove' }, 'aria-pressed': String(s === 'remove'), title: 'Remove from Smart Office' }, ico('x'), h('span', { class: 'lbl', text: 'Remove' })),
+      h('button', { class: 'rbtn note', type: 'button', dataset: { act: 'remarks' }, title: 'SM Sir’s remarks' }, ico('note'), h('span', { class: 'rc', text: t.smRemarkCount || 0 }))));
+}
+
+function paintCalendar() {
+  const c = S.cal, mode = c.mode, today = ymdLocal(new Date());
+  const starts = new Map(), dues = new Map();
+  for (const t of S.list) { if (t.startISO) pushTo(starts, t.startISO, t); if (t.dueISO) pushTo(dues, t.dueISO, t); }
+  c.starts = starts; c.dues = dues;
+  const first = new Date(c.y, c.m, 1), days = new Date(c.y, c.m + 1, 0).getDate(), prefix = c.y + '-' + pad2(c.m + 1) + '-';
+  const monthName = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  $('#calLabel').textContent = monthName;
+  $$('#calMode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  const frag = document.createDocumentFragment();
+  let ms = 0, md = 0;
+  for (let i = 0; i < first.getDay(); i++) frag.append(h('span', { class: 'cday pad', 'aria-hidden': 'true' }));
+  for (let d = 1; d <= days; d++) {
+    const iso = prefix + pad2(d), ns = mode !== 'due' ? (starts.get(iso) || []).length : 0, nd = mode !== 'start' ? (dues.get(iso) || []).length : 0;
+    ms += ns; md += nd;
+    frag.append(h('button', { class: 'cday' + (iso === today ? ' today' : '') + (iso === c.sel ? ' sel' : '') + (ns || nd ? ' has' : ''), type: 'button', dataset: { iso },
+      'aria-label': `${d} ${monthName}: ${ns} starting, ${nd} due`, 'aria-pressed': String(iso === c.sel) },
+      h('span', { class: 'dn', text: d }),
+      ns || nd ? h('span', { class: 'cm' }, ns ? h('span', { class: 'mk s' }, h('i'), String(ns)) : null, nd ? h('span', { class: 'mk d' }, h('i'), String(nd)) : null) : null));
+  }
+  $('#calGrid').replaceChildren(frag);
+  $('#calSum').replaceChildren(...[
+    mode !== 'due' ? h('span', { class: 'mk s' }, h('i'), h('b', { text: ms }), ' starting this month') : null,
+    mode !== 'start' ? h('span', { class: 'mk d' }, h('i'), h('b', { text: md }), ' due this month') : null].filter(Boolean));
+  paintCalDay();
+}
+function paintCalDay() {
+  const c = S.cal, box = $('#calDay'), sel = c.sel, mode = c.mode;
+  const sec = (title, list, kind) => h('div', { class: 'cal-sec' }, h('h4', null, h('span', { class: 'mk ' + (kind === 'start' ? 's' : 'd') }, h('i')), title, h('span', { class: 'cnt', text: list.length })),
+    list.length ? h('ul', { class: 'clist' }, ...list.slice().sort(nameCmp).map(t => calItem(t, kind))) : h('div', { class: 'empty-note', text: 'Nothing here.' }));
+  const a = mode !== 'due' ? c.starts.get(sel) || [] : null, b = mode !== 'start' ? c.dues.get(sel) || [] : null;
+  box.replaceChildren(h('h3', { text: longDay(sel) }),
+    a ? sec('Starting on this day', a, 'start') : null, b ? sec('Due on this day', b, 'due') : null);
+}
+function calGo(delta) { const c = S.cal; c.m += delta; if (c.m < 0) { c.m = 11; c.y--; } else if (c.m > 11) { c.m = 0; c.y++; } paintCalendar(); }
+function initCalendar() {
+  $('#calPrev').addEventListener('click', () => calGo(-1));
+  $('#calNext').addEventListener('click', () => calGo(1));
+  $('#calToday').addEventListener('click', () => { const d = new Date(); Object.assign(S.cal, { y: d.getFullYear(), m: d.getMonth(), sel: ymdLocal(d) }); paintCalendar(); });
+  $('#calGrid').addEventListener('click', e => { const b = e.target.closest('.cday[data-iso]'); if (!b) return; S.cal.sel = b.dataset.iso; paintCalendar(); });
+  $$('#calMode button').forEach(b => b.addEventListener('click', () => { S.cal.mode = b.dataset.m; try { localStorage.setItem('st_calmode', b.dataset.m); } catch (e) { /* private mode */ } paintCalendar(); }));
+  const day = $('#calDay');
+  day.addEventListener('click', e => {
+    const it = e.target.closest('.citem'); if (!it) return;
+    const id = it.dataset.id, a = e.target.closest('[data-act]');
+    if (a && (a.dataset.act === 'keep' || a.dataset.act === 'remove')) setStatus(id, a.dataset.act, a);
+    else openDetail(id, a && a.dataset.act === 'remarks' ? 'remarks' : 'details');
+  });
+  day.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('citem')) { e.preventDefault(); openDetail(e.target.dataset.id, 'details'); } });
 }
 
 /* --- grid (table) view --- */
@@ -1808,15 +2052,15 @@ function rowFx(id, kind, btn) {
 function openDetail(id, tab = 'details') {
   const t = S.tasks.get(id); if (!t) return;
   if (S.detailId && S.detailId !== id) onDetailClosed();
-  S.open.add(id); S.tab.set(id, tab); S.detailId = id;
-  const li = createCell(t, 0); li.style.animation = 'none';
+  S.tab.set(id, tab); S.detailId = id;
+  const li = createCell(t, 'popup');
   S.cardEls.set(id, li); $('#detailHost').replaceChildren(li);
   const d = upEl('detailDlg'); if (!d.open) d.showModal();
   if (tab === 'remarks' && CAN_HOVER.matches) setTimeout(() => { const ta = $('textarea', li); if (ta) ta.focus({ preventScroll: true }); }, 420);
 }
 function onDetailClosed() {
   const id = S.detailId; if (!id) return;
-  S.open.delete(id); S.detailId = null;
+  S.detailId = null;
   const li = S.cardEls.get(id); if (li && li.closest('#detailHost')) S.cardEls.delete(id);
   $('#detailHost').replaceChildren();
   flushDeferred();
@@ -1842,31 +2086,36 @@ function paintViewToggle() {
 function setView(v) {
   if (S.view === v) return;
   S.view = v; try { localStorage.setItem('st_view', v); } catch (e) { /* private mode */ }
-  if (v !== 'grid' && upEl('detailDlg').open) upEl('detailDlg').close();
+  if (upEl('detailDlg').open) upEl('detailDlg').close();
   paintViewToggle(); render({ animate: true });
+  const el = v === 'deck' ? $('#deckWrap') : v === 'grid' ? $('#tblWrap') : $('#calWrap'), r = el.getBoundingClientRect();
+  if (!el.hidden && (r.top > innerHeight * .55 || r.top < 0)) scrollTo({ top: Math.max(0, scrollY + r.top - 96), behavior: LITE ? 'instant' : 'smooth' });   // bring the new view into sight
 }
 
 /* ===== 9. STATUS + REMARKS ============================================== */
 const offlineGuard = () => { if (!navigator.onLine) { toast({ kind: 'err', title: 'You’re offline', text: 'Reconnect to make changes.' }); return true; } return false; };
 
-function setStatus(id, which, btn) {
+function setStatus(id, which, btn, opts = {}) {
   const t = S.tasks.get(id); if (!t || offlineGuard()) return;
-  const target = statusOf(t) === which ? 'unmarked' : which;
+  if (statusOf(t) === which) return;                                // already there
   const prev = { smartStatus: t.smartStatus, statusUpdatedAt: t.statusUpdatedAt };
-  t.smartStatus = target; t.statusUpdatedAt = Date.now();          // optimistic
+  t.smartStatus = which; t.statusUpdatedAt = Date.now();            // optimistic
   S.pending.add(id);
   patchCard(t); updateChrome();
-  const card = cardOf(id); if (card) fxStatus(card, target, btn);
-  rowFx(id, target, btn);
-  leaveIfFiltered(id);
+  if (!opts.quiet) {                                                // quiet = the deck handles the screen itself
+    const card = cardOf(id); if (card && !card.closest('.dk-deck')) fxStatus(card, which, btn);
+    rowFx(id, which, btn);
+    afterStatus(id);
+  }
   const run = async () => {
     try {
-      const r = await api('setStatus', { taskId: id, status: target }, { retries: 1 });
+      const r = await api('setStatus', { taskId: id, status: which }, { retries: 1 });
       Object.assign(t, { smartStatus: r.smartStatus, statusUpdatedAt: r.statusUpdatedAt, updatedAt: r.updatedAt });
       if (r.updatedAt > S.since) S.since = r.updatedAt;
     } catch (e) {
       Object.assign(t, prev); patchCard(t); updateChrome();
       const c = cardOf(id); if (c) { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+      render({ animate: false });
       toast({ kind: 'err', title: 'Couldn’t save the status', text: e.message, action: { label: 'Retry', fn: () => setStatus(id, which) } });
     }
   };
@@ -1874,8 +2123,13 @@ function setStatus(id, which, btn) {
   S.chains.set(id, p);
   p.finally(() => { if (S.chains.get(id) === p) { S.chains.delete(id); S.pending.delete(id); } saveCache(); });
 }
+/** Bring the visible view in line after a status change. */
+function afterStatus(id) {
+  if (S.view === 'grid') leaveIfFiltered(id);
+  else render({ animate: false });          // deck / calendar: small, so simply redraw
+}
 function leaveIfFiltered(id) {
-  const t = S.tasks.get(id), li = S.view === 'grid' ? S.rowEls.get(id) : S.cardEls.get(id);
+  const t = S.tasks.get(id), li = S.rowEls.get(id);
   if (!t || !li || matches(t)) return;
   setTimeout(() => {
     if (!li.isConnected) return;
@@ -2305,6 +2559,7 @@ function syncMode() {
 
 async function boot() {
   const t0 = performance.now();
+  S.backMax = Math.max(0, ...S.back.values());
   syncMode(); addEventListener('resize', debounce(syncMode, 150));
   hydrateIcons(); renderLogos();
   applyTheme(isDark() ? 'dark' : 'light');
@@ -2313,6 +2568,10 @@ async function boot() {
   $('#btnUpload').addEventListener('click', openUpload);
   $$('#viewToggle button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   paintViewToggle();
+  const heroBtn = $('#btnHero'), root = document.documentElement;
+  const paintHero = () => heroBtn.setAttribute('aria-expanded', String(!root.classList.contains('hero-off')));
+  heroBtn.addEventListener('click', () => { const off = root.classList.toggle('hero-off'); try { localStorage.setItem('st_hero', off ? '0' : '1'); } catch (e) { /* private mode */ } paintHero(); });
+  paintHero();
   $('#btnDlKeep').addEventListener('click', e => exportReport('keep', e.currentTarget));
   $('#btnDlRem').addEventListener('click', e => exportReport('remove', e.currentTarget));
   $('#btnInstall').addEventListener('click', onInstallClick);
