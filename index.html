@@ -26,8 +26,10 @@ try {
   var d = document.documentElement, q = /[?&]lite=([01])/.exec(location.search), c = navigator.connection;
   var weak = (navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4;
   var lite = q ? q[1] === '1' : (matchMedia('(hover: none), (pointer: coarse)').matches || innerWidth <= 860 || weak || !!(c && c.saveData));
-  var compact = innerWidth <= 1110;
+  var side = matchMedia('(min-width: 700px) and (min-height: 480px)').matches;   // laptop / desktop / tablet: tabs + filters live in a left panel
+  var compact = innerWidth - (side ? 316 : 0) <= 1110;
   if (lite) d.classList.add('lite');
+  if (side) d.classList.add('side');
   if (compact) d.classList.add('compact');
   if (lite || compact) d.classList.add('pgscroll');
   d.classList.add('hero-off');   // the Overview & reports panel always starts hidden
@@ -561,7 +563,7 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
 /* ---------- 14. Responsive ---------- */
 .mobile-only { display: none !important; }
 @media (max-width: 1100px) { .hero { grid-template-columns: 1fr; } }
-@media (max-width: 860px) {
+@media (max-width: 699px), (max-height: 479px) {   /* phones (and a phone held sideways): bottom-sheet filters, exactly as before */
   .toolbar { z-index: auto; }   /* let the fixed bottom sheet sit above the backdrop */
   .seg .full { display: none; } .seg .short { display: inline; }
   .filters { /* bottom sheet */
@@ -662,11 +664,12 @@ html.compact .tblwrap { border-radius: 18px; }
 
 /* ---------- Overview toggle ---------- */
 .herobar { position: relative; z-index: 3; margin: 0 0 12px; }
-.herobar .btn { min-height: 38px; position: relative; overflow: hidden; }
-.herobar .btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad-primary); transform-origin: left center; opacity: 0; pointer-events: none; }
-html:not(.hero-off) .herobar .btn::after { opacity: .85; animation: heroTimer var(--hero-ms, 30s) linear forwards; }   /* shows how long the panel stays open */
+.herobar .btn { min-height: 38px; }
+.hero-btn { position: relative; overflow: hidden; }
+.hero-btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad-primary); transform-origin: left center; opacity: 0; pointer-events: none; }
+html:not(.hero-off) .hero-btn::after { opacity: .85; animation: heroTimer var(--hero-ms, 30s) linear forwards; }   /* shows how long the panel stays open */
 @keyframes heroTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { html:not(.hero-off) .herobar .btn::after { animation: none; display: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.hero-off) .hero-btn::after { animation: none; display: none; } }
 .herobar .chev { transition: transform .25s var(--ease); transform: rotate(180deg); }
 html.hero-off .herobar .chev { transform: none; }
 html.hero-off .hero { display: none; }
@@ -918,6 +921,70 @@ html[data-view="deck"] #toasts { top: calc(var(--topbar-h, 74px) + 22px); bottom
 @media (max-width: 640px) { html[data-view="deck"] #toasts { left: 50%; right: auto; bottom: auto; width: calc(100vw - 20px); } }
 html[data-view="deck"] #toasts .toast { pointer-events: none; }   /* a message over the card head must not block swiping / tapping the card ... */
 html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... only its Undo button is clickable */
+
+/* =====================================================================================================
+   Laptop / desktop / tablet  (html.side):  tabs + search + filters + view switch live in a LEFT panel,
+   the task card gets the whole height next to it, so nothing has to be scrolled.  Phones are unchanged.
+   ===================================================================================================== */
+.layout, .content { display: block; }
+.side { display: contents; }
+.side-head, .side-only { display: none; }
+html.side .side-only { display: inline-flex; }
+html.side .herobar { display: none; }
+html.side main { width: calc(100% - 20px); padding: 8px 0 0; }   /* full width: the panel sits at the left edge of the screen */
+html.side .topbar { width: calc(100% - 20px); }
+html.side body { min-height: calc(100vh - 10px); min-height: calc(100dvh - 10px); }   /* + the top bar's 10px margin = exactly one screen: no page scroll */
+html.side .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+html.side.side-off .layout { grid-template-columns: minmax(0, 1fr); }
+html.side .content { min-width: 0; }
+html.side .side {
+  display: flex; flex-direction: column; gap: 12px; position: sticky; top: calc(var(--below, 94px) + 8px); z-index: 20; box-sizing: border-box;
+  max-height: calc(100dvh - var(--below, 94px) - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; border-radius: 24px;
+  background: var(--glass); border: 1px solid var(--stroke); box-shadow: var(--sh-2); scrollbar-width: thin;
+}
+html.side:not(.lite) .side { -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+html.side.side-off .side { display: none; }
+html.side .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; padding: 0 2px 10px; border-bottom: 1px solid var(--line); }
+html.side .side-head b { font-family: var(--font-display); font-size: 15px; letter-spacing: -.01em; }
+html.side .side-head .xbtn { min-height: 34px; min-width: 34px; padding: 0; }
+.side-timer { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--grad-primary); transform-origin: left center; transform: scaleX(0); opacity: .85; pointer-events: none; }
+.side-timer.run { animation: heroTimer var(--side-ms, 30s) linear forwards; }   /* how long until the panel hides itself */
+@media (prefers-reduced-motion: reduce) { .side-timer.run { animation: none; transform: none; opacity: .35; } }
+html.side .toolbar { margin-top: 0; gap: 12px; z-index: auto; }
+html.side #statusTabs { display: grid; grid-template-columns: 1fr; width: 100%; overflow: visible; }
+html.side #statusTabs button { justify-content: space-between; width: 100%; padding: 0 14px; min-height: 44px; }
+html.side .filter-row { display: grid; gap: 10px; align-items: stretch; }
+html.side .search { min-width: 0; flex: none; }
+html.side .filters { display: grid; gap: 10px; }
+html.side .ms > .btn, html.side .filters .field, html.side .filters #btnClear { width: 100%; }
+html.side .ms .pop-panel { position: static; width: 100%; max-width: none; margin-top: 8px; box-shadow: var(--sh-1); animation: none; }
+html.side .ms .list { max-height: 220px; }
+html.side .resultbar { display: grid; gap: 10px; }
+html.side .viewseg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+html.side .viewseg button { justify-content: center; padding: 0 6px; gap: 6px; }
+/* the Overview & reports panel floats over the page instead of pushing it down */
+html.side:not(.hero-off) .hero {
+  position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); top: calc(var(--below, 94px) + 6px); box-sizing: border-box;
+  width: min(1180px, calc(100vw - 24px)); max-height: calc(100dvh - var(--below, 94px) - 16px); overflow-y: auto; border-radius: 26px; box-shadow: 0 30px 70px -20px rgba(30,20,90,.55);
+  padding: 12px; background: var(--solid); border: 1px solid var(--stroke);
+}
+/* the deck: the card keeps one screen, with the hint line right under it */
+html.side .deckwrap { margin-top: 0; }
+html.side .deck { margin-bottom: 0; }
+html.side .deckinfo { min-height: 36px; margin-top: 22px; }   /* clears the cards peeking out behind the top card */
+html.side .tblwrap, html.side .cal { margin-top: 0; }
+@media (max-width: 1000px) { html.side .tb-lbl { display: none; } html.side .top-actions .btn.side-only { padding: 0 12px; } html.side .layout { grid-template-columns: 270px minmax(0, 1fr); } }
+@media (max-width: 760px) { html.side .brand-text small { display: none; } }
+/* with the left panel the messages go to the bottom-left corner, away from the card (and away from its swipe area) */
+html.side #toasts, html.side[data-view="deck"] #toasts { left: 14px; right: auto; top: auto; bottom: 14px; transform: none; width: min(320px, calc(100vw - 28px)); }
+html.side #toasts .toast, html.side[data-view="deck"] #toasts .toast { pointer-events: auto; }
+
+/* Tablet / portrait: the card is only as tall as its content (it ends after the buttons) */
+@media (orientation: portrait) {
+  html.side .deck .dk-deck .card.sc { height: auto; max-height: var(--deck-h, calc(100dvh - 110px)); }
+  html.side .deck .dk-deck .more, html.side .deck .dk-deck .more-inner, html.side .deck .dk-deck .pane { flex: 0 1 auto; }
+  html.side .deck .dk-deck .pane-remarks .remarks { flex: 0 1 auto; }
+}
 </style>
 </head>
 <body>
@@ -943,6 +1010,8 @@ html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... 
     <span class="brand-text"><b class="grad-text">Smart Tracker</b><small>Delegated task review</small></span>
   </a>
   <div class="top-actions">
+    <button class="btn btn-ghost hero-btn side-only" id="btnHeroTop" type="button" aria-expanded="false" aria-controls="heroSec"><span class="ico" data-i="layers"></span><span class="tb-lbl">Overview &amp; reports</span></button>
+    <button class="btn btn-ghost side-only" id="btnSide" type="button" aria-expanded="true" aria-controls="sidePanel"><span class="ico" data-i="filter"></span><span class="tb-lbl" id="sideLbl">Filters</span></button>
     <button class="btn btn-ghost hidden" id="btnInstall" type="button"><span class="ico" data-i="install"></span><span class="btn-label">Install App</span></button>
     <button class="btn btn-primary" id="btnUpload" type="button"><span class="ico" data-i="upload"></span><span class="btn-label">Upload Excel</span></button>
     <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
@@ -955,7 +1024,7 @@ html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... 
   <div id="banner"></div>
 
   <!-- Overview + reports -->
-  <div class="herobar"><button class="btn btn-sm btn-ghost" id="btnHero" type="button" aria-expanded="false" aria-controls="heroSec"><span class="ico" data-i="layers"></span>Overview &amp; reports<span class="ico chev" data-i="chevron"></span></button></div>
+  <div class="herobar"><button class="btn btn-sm btn-ghost hero-btn" id="btnHero" type="button" aria-expanded="false" aria-controls="heroSec"><span class="ico" data-i="layers"></span>Overview &amp; reports<span class="ico chev" data-i="chevron"></span></button></div>
   <section class="hero" id="heroSec" aria-label="Overview">
     <div class="panel">
       <h2>Overview</h2>
@@ -995,7 +1064,10 @@ html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... 
     </div>
   </section>
 
-  <!-- Toolbar -->
+  <!-- Tabs + filters + view switch. On a laptop / desktop / tablet this is the left panel; on a phone it is the usual top block. -->
+  <div class="layout" id="layout">
+  <aside class="side" id="sidePanel" aria-label="Tabs and filters">
+  <div class="side-head"><b>Browse tasks</b><button class="btn xbtn" id="sideClose" type="button" aria-label="Hide this panel" title="Hide this panel (it also hides itself after 30 seconds)"><span class="ico" data-i="close"></span></button><span class="side-timer" aria-hidden="true"></span></div>
   <section class="toolbar" aria-label="Filters">
     <div class="seg" id="statusTabs" role="tablist" aria-label="Smart Office status">
       <button type="button" role="tab" data-status="unchecked" data-cls="unc">Unchecked <span class="n" data-n="unchecked">0</span></button>
@@ -1033,8 +1105,10 @@ html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... 
       </div>
     </div>
   </section>
+  </aside>
   <div id="fBackdrop"></div>
 
+  <div class="content" id="content">
   <!-- List -->
   <div class="skel-grid" id="skel" hidden></div>
   <div class="state" id="state" hidden></div>
@@ -1072,6 +1146,8 @@ html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... 
     <div class="cal-grid" id="calGrid"></div>
     <div class="cal-day" id="calDay"></div>
   </section>
+  </div>
+  </div>
 </main>
 
 <div id="toasts" aria-live="polite" aria-atomic="false"></div>
@@ -1167,6 +1243,7 @@ const CONFIG = {
   DEFAULT_TZ: 'Asia/Kolkata',
   DB_NAME: 'smart-tracker',
   MAX_REMARK_LEN: 2000,
+  SIDE_MS: 30000,            // the left panel (tabs + filters) hides itself after this long without being used
   HERO_MS: 30000             // the Overview & reports panel hides itself this long after it was opened
 };
 
@@ -1695,6 +1772,7 @@ function counts() { const c = { all: 0, unchecked: 0, checked: 0, remove: 0 }; S
 
 function updateChrome() {
   const c = counts();
+  { const l = $('#sideLbl'); if (l) l.textContent = TAB_LABEL[S.filters.status].replace(' from Smart Office', '') + ' · ' + c[S.filters.status]; }
   animateNumber($('#vTotal'), c.all); animateNumber($('#vUnc'), c.unchecked); animateNumber($('#vChk'), c.checked); animateNumber($('#vRem'), c.remove);
   $('#dTotal').textContent = c.all; $('#cUnc').textContent = c.unchecked; $('#cChk').textContent = c.checked; $('#cRem').textContent = c.remove;
   const C = 2 * Math.PI * 62, tot = c.all || 1;
@@ -2092,9 +2170,10 @@ function flyOut(li, dir, done) {
  *     so nothing has to be scrolled to reach the details or the buttons. --- */
 function deckMetrics() {
   const tb = $('.topbar'), below = tb.offsetHeight + (parseFloat(getComputedStyle(tb).top) || 0);   // where the sticky top bar ends
-  return { top: Math.round(below + 8), h: Math.max(430, Math.round(innerHeight - below - 18)) };
+  const side = document.documentElement.classList.contains('side');   // with the left panel nothing sits above the card, and the hint line below it stays on screen
+  return { below: Math.round(below), top: Math.round(below + 8), h: Math.max(430, Math.round(innerHeight - below - 18 - (side ? 64 : 0))) };
 }
-function setDeckSize() { document.documentElement.style.setProperty('--deck-h', deckMetrics().h + 'px'); }
+function setDeckSize() { const m = deckMetrics(), st = document.documentElement.style; st.setProperty('--deck-h', m.h + 'px'); st.setProperty('--below', m.below + 'px'); }
 /** Put the top card exactly under the top bar, so the whole card is on screen. */
 function alignDeck() {
   const w = $('#deckWrap'), box = $('#deck'); if (S.view !== 'deck' || w.hidden || !box.firstElementChild) return;
@@ -2971,7 +3050,7 @@ async function refreshNow(manual) {
 
 /** Keep the 'compact' / 'pgscroll' classes in step with the window (rotating a phone, resizing a browser). */
 function syncMode() {
-  const root = document.documentElement, c = innerWidth <= 1110, before = root.classList.contains('pgscroll');
+  const root = document.documentElement, sideOn = root.classList.contains('side') && !root.classList.contains('side-off'), c = innerWidth - (sideOn ? 316 : 0) <= 1110, before = root.classList.contains('pgscroll');
   root.classList.toggle('compact', c); root.classList.toggle('pgscroll', LITE || c);
   if (before !== root.classList.contains('pgscroll') && S.loaded) fillViewport();
 }
@@ -2989,17 +3068,53 @@ async function boot() {
   $('#btnUpload').addEventListener('click', openUpload);
   $$('#viewToggle button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   paintViewToggle();
-  const heroBtn = $('#btnHero'), root = document.documentElement;
-  const paintHero = () => heroBtn.setAttribute('aria-expanded', String(!root.classList.contains('hero-off')));
+  const heroBtns = [$('#btnHero'), $('#btnHeroTop')], root = document.documentElement;
+  const paintHero = () => heroBtns.forEach(b => b.setAttribute('aria-expanded', String(!root.classList.contains('hero-off'))));
   let heroTimer = 0;
   const hideHero = () => { clearTimeout(heroTimer); heroTimer = 0; root.classList.add('hero-off'); paintHero(); };
-  heroBtn.style.setProperty('--hero-ms', CONFIG.HERO_MS + 'ms');
-  heroBtn.addEventListener('click', () => {              // hidden by default; once opened it hides itself again after CONFIG.HERO_MS (30 s)
-    if (!root.classList.contains('hero-off')) { hideHero(); return; }
-    root.classList.remove('hero-off'); paintHero();
-    clearTimeout(heroTimer); heroTimer = setTimeout(hideHero, CONFIG.HERO_MS);
+  heroBtns.forEach(b => {
+    b.style.setProperty('--hero-ms', CONFIG.HERO_MS + 'ms');
+    b.addEventListener('click', () => {              // hidden by default; once opened it hides itself again after CONFIG.HERO_MS (30 s)
+      if (!root.classList.contains('hero-off')) { hideHero(); return; }
+      root.classList.remove('hero-off'); paintHero();
+      clearTimeout(heroTimer); heroTimer = setTimeout(hideHero, CONFIG.HERO_MS);
+    });
   });
   paintHero();
+  /* Left panel (laptop / desktop / tablet): open at start, hides after CONFIG.SIDE_MS without use, a button brings it back. */
+  const SIDE = matchMedia('(min-width: 700px) and (min-height: 480px)'), side = $('#sidePanel'), sideBtn = $('#btnSide'), sideBar = $('.side-timer'), heroEl = $('#heroSec');
+  const PIN = /[?&]pin=1/.test(location.search);   // ?pin=1 keeps the left panel open (no timer, no outside-click hiding): handy for demos and training
+  let sideTimer = 0;
+  const sideOpen = () => !root.classList.contains('side-off');
+  const paintSide = () => { sideBtn.setAttribute('aria-expanded', String(sideOpen())); sideBtn.classList.toggle('on', sideOpen()); };
+  const sideChanged = () => { paintSide(); syncMode(); setDeckSize(); fitDeckSoon(); };
+  const armSide = () => {
+    clearTimeout(sideTimer); sideTimer = 0; sideBar.classList.remove('run'); void sideBar.offsetWidth;
+    if (PIN || !root.classList.contains('side') || !sideOpen()) return;
+    sideBar.classList.add('run');
+    sideTimer = setTimeout(() => { if (side.querySelector('.pop-panel')) armSide(); else hideSide(); }, CONFIG.SIDE_MS);   // a drop-down that is still open counts as in use
+  };
+  const hideSide = () => { clearTimeout(sideTimer); sideTimer = 0; root.classList.add('side-off'); sideBar.classList.remove('run'); sideChanged(); };
+  const showSide = () => { root.classList.remove('side-off'); sideChanged(); armSide(); };
+  sideBtn.style.setProperty('--side-ms', CONFIG.SIDE_MS + 'ms'); root.style.setProperty('--side-ms', CONFIG.SIDE_MS + 'ms');
+  sideBtn.addEventListener('click', () => sideOpen() ? hideSide() : showSide());
+  $('#sideClose').addEventListener('click', hideSide);
+  /* A click anywhere outside the left panel hides it, and a click anywhere outside the Overview & reports panel hides that one (laptop / desktop / tablet).
+     It runs on 'click' (after the button that was pressed has done its job) and uses the event's original path, because a list that rebuilds itself
+     (the Category / Assign To options) may already be detached from the page when this runs. */
+  document.addEventListener('click', e => {
+    if (!root.classList.contains('side') || !e.isTrusted) return;                // only real clicks (a download link the page clicks by itself is not one)
+    const path = e.composedPath();
+    if (path.some(n => n && n.tagName === 'DIALOG')) return;                      // inside a pop-up window (or its backdrop)
+    const inside = (...els) => els.some(el => el && path.includes(el));
+    if (!PIN && sideOpen() && !inside(side, sideBtn, heroEl)) hideSide();
+    if (!root.classList.contains('hero-off') && !inside(heroEl, ...heroBtns)) hideHero();
+  });
+  ['pointerdown', 'keydown', 'input', 'wheel', 'focusin'].forEach(ev => side.addEventListener(ev, () => { if (sideOpen()) armSide(); }, { passive: true }));
+  SIDE.addEventListener('change', () => { root.classList.toggle('side', SIDE.matches); root.classList.remove('side-off'); sideChanged(); armSide(); render({ animate: false }); });
+  const q = $('#q'), qHint = q.placeholder, fitHint = () => { q.placeholder = SIDE.matches ? 'Search tasks…' : qHint; };
+  SIDE.addEventListener('change', fitHint); fitHint();
+  paintSide(); armSide();
   $('#btnDlUnc').addEventListener('click', e => exportReport('unchecked', e.currentTarget));
   $('#btnDlChk').addEventListener('click', e => exportReport('checked', e.currentTarget));
   $('#btnDlRem').addEventListener('click', e => exportReport('remove', e.currentTarget));
