@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Smart Tracker</title>
-<meta name="description" content="Smart Tracker — review delegated tasks, mark them Keep In Smart Office or Remove from Smart Office, add SM Sir's remarks and download Excel reports.">
+<meta name="description" content="Smart Tracker — review delegated tasks, mark them Checked or Remove from Smart Office, add SM Sir's remarks and download Excel reports.">
 <meta name="theme-color" content="#eef0ff">
 <meta name="application-name" content="Smart Tracker">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,7 +30,7 @@ try {
   if (lite) d.classList.add('lite');
   if (compact) d.classList.add('compact');
   if (lite || compact) d.classList.add('pgscroll');
-  var hs = localStorage.getItem('st_hero'); if (hs === '0' || (hs === null && lite)) d.classList.add('hero-off');
+  d.classList.add('hero-off');   // the Overview & reports panel always starts hidden
 } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -243,6 +243,7 @@ svg { display: block; }
 .btn-primary::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; animation-play-state: paused; pointer-events: none; }
 .btn-primary:hover::before, .btn-primary:focus-visible::before { animation-play-state: running; }
 @keyframes sheen { 0%, 60% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(480%) skewX(-20deg); } }
+.btn-unc { color: #fff; background: var(--grad-primary); border-color: rgba(255,255,255,.35); text-shadow: 0 1px 1px rgba(0,0,0,.25); }
 .btn-keep { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-rem { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .btn-ghost { background: transparent; box-shadow: none; border-color: var(--line); }
@@ -261,7 +262,7 @@ main { position: relative; z-index: 2; width: min(1320px, calc(100% - 20px)); ma
 }
 .panel h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
 .overview { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 16px; align-items: center; }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tile {
   position: relative; text-align: left; border-radius: 18px; padding: 14px 14px 12px; border: 1px solid var(--stroke);
   background: linear-gradient(150deg, var(--card-a), var(--card-b)); box-shadow: var(--sh-1);
@@ -274,7 +275,7 @@ main { position: relative; z-index: 2; width: min(1320px, calc(100% - 20px)); ma
 .tile .lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 6px; position: relative; }
 .tile .val { position: relative; margin-top: 6px; font-family: var(--font-display); font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .tile.t-total { --tc: rgba(109,59,255,.35); } .tile.t-un { --tc: rgba(59,130,246,.35); }
-.tile.t-keep { --tc: rgba(16,185,129,.4); } .tile.t-rem { --tc: rgba(244,63,94,.35); }
+.tile.t-unc { --tc: rgba(99,102,241,.38); } .tile.t-chk { --tc: rgba(16,185,129,.4); } .tile.t-rem { --tc: rgba(244,63,94,.35); }
 .tile.active { outline: 2px solid var(--accent); outline-offset: 1px; }
 .donut-wrap { position: relative; width: 168px; height: 168px; margin-inline: auto; perspective: 700px; }
 .donut { position: absolute; inset: 0; transform: rotateX(38deg); transform-style: preserve-3d; filter: drop-shadow(0 18px 10px rgba(60,50,160,.35)); transition: transform .6s var(--ease); }
@@ -309,7 +310,7 @@ main { position: relative; z-index: 2; width: min(1320px, calc(100% - 20px)); ma
 }
 .seg button:hover { color: var(--text); }
 .seg button.on { color: #fff; background: var(--grad-primary); box-shadow: 0 8px 14px -6px rgba(70,60,200,.6), inset 0 1px 0 rgba(255,255,255,.4); transform: translateY(-1px); text-shadow: 0 1px 1px rgba(0,0,0,.25); }
-.seg button.on.keep { background: var(--keep-grad); } .seg button.on.rem { background: var(--rem-grad); }
+.seg button.on.chk { background: var(--keep-grad); } .seg button.on.rem { background: var(--rem-grad); }
 .seg .n { font-size: 12px; padding: 1px 8px; border-radius: 20px; background: var(--line); font-variant-numeric: tabular-nums; }
 .seg button.on .n { background: rgba(255,255,255,.25); }
 .seg .short { display: none; }
@@ -372,7 +373,7 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px; 
   transition: transform .3s var(--ease), box-shadow .3s var(--ease);
 }
 .card.tilting { transition: transform .08s linear, box-shadow .3s; box-shadow: var(--sh-3); }
-.card[data-status="keep"] { --st: var(--keep-ring); background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, rgba(16,185,129,.14), transparent 60%); }
+.card[data-status="checked"] { --st: var(--keep-ring); background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, rgba(16,185,129,.14), transparent 60%); }
 .card[data-status="remove"] { --st: var(--rem-ring); }
 .card::before { /* rotating gradient edge */
   content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none;
@@ -380,8 +381,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px; 
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0; transition: opacity .35s; animation: spin 5s linear infinite;
 }
-.card:hover::before, .card.open::before, .card[data-status="keep"]::before, .card[data-status="remove"]::before { opacity: .9; }
-.card[data-status="keep"]:not(:hover):not(.open)::before, .card[data-status="remove"]:not(:hover):not(.open)::before { opacity: .55; }
+.card:hover::before, .card.open::before, .card[data-status="checked"]::before, .card[data-status="remove"]::before { opacity: .9; }
+.card[data-status="checked"]:not(:hover):not(.open)::before, .card[data-status="remove"]:not(:hover):not(.open)::before { opacity: .55; }
 @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 @keyframes spin { to { --ang: 360deg; } }
 .card .shine { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
@@ -451,8 +452,7 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px; 
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; transform: translateZ(18px); }
 .actions .btn { min-height: 46px; padding: 6px 10px; font-size: 13px; border-radius: 14px; flex-direction: row; }
-.actions .btn.keep { color: var(--keep); } .actions .btn.rem { color: var(--rem); }
-.actions .btn.keep.on { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); box-shadow: 0 10px 18px -8px rgba(4,120,87,.8), inset 0 1px 0 rgba(255,255,255,.35); }
+.actions .btn.chk { color: var(--keep); } .actions .btn.unchk { color: var(--accent); } .actions .btn.rem { color: var(--rem); }
 .actions .btn.rem.on { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); box-shadow: 0 10px 18px -8px rgba(190,18,60,.8), inset 0 1px 0 rgba(255,255,255,.35); }
 .actions .btn .ico { width: 16px; height: 16px; }
 
@@ -613,7 +613,7 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
 .thead > div { padding: 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
 .trow { --st: var(--idle-ring); cursor: pointer; border-bottom: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--st);
   contain: layout style; }
-.trow[data-status="keep"] { --st: var(--keep-ring); } .trow[data-status="remove"] { --st: var(--rem-ring); }
+.trow[data-status="checked"] { --st: var(--keep-ring); } .trow[data-status="remove"] { --st: var(--rem-ring); }
 .trow > div { padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
 @media (hover: hover) { .trow:hover { background: var(--accent-soft); } }
 .trow:focus-visible { outline-offset: -3px; }
@@ -634,8 +634,7 @@ dialog[open] { animation: dlgIn .5s var(--ease); } dialog[open]::backdrop { anim
   background: linear-gradient(180deg, var(--glass-strong), var(--glass)); box-shadow: var(--sh-1); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .rbtn:hover { transform: translateY(-1px); box-shadow: var(--sh-2); } .rbtn:active { transform: scale(.96); }
 .rbtn .ico { width: 15px; height: 15px; }
-.rbtn.keep { color: var(--keep); } .rbtn.rem { color: var(--rem); } .rbtn.note { color: var(--accent); }
-.rbtn.keep.on { color: #fff; background: var(--keep-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+.rbtn.chk { color: var(--keep); } .rbtn.unchk { color: var(--accent); } .rbtn.rem { color: var(--rem); } .rbtn.note { color: var(--accent); }
 .rbtn.rem.on { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .rbtn .rc { font-variant-numeric: tabular-nums; }
 .detail-host { list-style: none; margin: 0; padding: 0; }
@@ -663,16 +662,23 @@ html.compact .tblwrap { border-radius: 18px; }
 
 /* ---------- Overview toggle ---------- */
 .herobar { position: relative; z-index: 3; margin: 0 0 12px; }
-.herobar .btn { min-height: 38px; }
+.herobar .btn { min-height: 38px; position: relative; overflow: hidden; }
+.herobar .btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad-primary); transform-origin: left center; opacity: 0; pointer-events: none; }
+html:not(.hero-off) .herobar .btn::after { opacity: .85; animation: heroTimer var(--hero-ms, 30s) linear forwards; }   /* shows how long the panel stays open */
+@keyframes heroTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { html:not(.hero-off) .herobar .btn::after { animation: none; display: none; } }
 .herobar .chev { transition: transform .25s var(--ease); transform: rotate(180deg); }
 html.hero-off .herobar .chev { transform: none; }
 html.hero-off .hero { display: none; }
 .tile.t-total { grid-column: 1 / -1; }
+@media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile.t-rem { grid-column: 1 / -1; } }
 
 /* ---------- Deck view ---------- */
 .deckwrap { position: relative; z-index: 2; margin-top: 18px; scroll-margin-top: 96px; }
-.deck { list-style: none; margin: 0 auto 44px; padding: 0; position: relative; width: 100%; max-width: 580px; height: clamp(520px, calc(100dvh - 190px), 820px); }
-.deck > .cell { position: absolute; inset: 0; animation: none; transform-origin: 50% 100%; }
+.deck { list-style: none; margin: 0 auto 44px; padding: 0; position: relative; width: 100%; max-width: 580px; }   /* height = the top card's height */
+.deck > .cell { animation: none; transform-origin: 50% 100%; }
+.deck > .dk-deck { position: relative; }
+.deck > .dk-shell { position: absolute; inset: 0; }
 .dk-deck { z-index: 5; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; transition: transform .28s var(--ease); cursor: grab; }
 .dk-deck.dragging { transition: none; cursor: grabbing; }
 .dk-deck.enter { animation: deckIn .26s var(--ease); }
@@ -686,9 +692,11 @@ html.hero-off .hero { display: none; }
 .card.sc { transform: none; transform-style: flat; transition: box-shadow .3s; }
 .card.sc::before, .card.sc .shine { display: none; }
 .card.sc .orbit, .card.sc .actions { transform: none; }
-.card.sc[data-status="keep"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)); }
+.card.sc[data-status="checked"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, var(--keep-soft), transparent 70%); }
 .card.sc[data-status="remove"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, var(--rem-soft), transparent 70%); }
-.deck .card.sc { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 18px 18px 16px; border-radius: 28px; box-shadow: var(--sh-3); }
+.deck .card.sc { position: relative; display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 18px 18px 16px; border-radius: 28px; box-shadow: var(--sh-3);
+  min-height: calc(100vh - 120px); min-height: calc(100dvh - 120px); }   /* fills the screen; taller content simply makes the page longer */
+.deck .dk-shell .card.sc { position: absolute; inset: 0; min-height: 0; }
 .head { flex: none; padding-right: 52px; }
 .head .badges { margin-bottom: 6px; }
 .head .title { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
@@ -696,10 +704,10 @@ html.hero-off .hero { display: none; }
 .head .facts { margin-top: 10px; gap: 6px; }
 .deck .more, .detail-host .more { display: flex; flex-direction: column; transition: none; }
 .deck .more-inner, .detail-host .more-inner { display: flex; flex-direction: column; flex: 1; min-height: 0; opacity: 1; transition: none; overflow: visible; }
-.deck .more { flex: 1; min-height: 0; }
-.deck .more-inner { overflow: hidden; }
+.deck .more { flex: 1 0 auto; min-height: 0; }
+.deck .more-inner { overflow: visible; }
 .deck .mtabs { flex: none; margin-top: 0; }
-.deck .pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 3px; -webkit-overflow-scrolling: touch; }
+.deck .pane { flex: 1 0 auto; overflow: visible; }   /* no inner scrolling: everything is visible, the page scrolls */
 .deck .pane[hidden] { display: none; }
 .deck .actions { flex: none; margin-top: 0; }
 .cell.dk-popup { animation: none; }
@@ -740,20 +748,24 @@ html.hero-off .hero { display: none; }
 .cal-sec h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
 .cal-sec .cnt { padding: 0 8px; border-radius: 20px; background: var(--line); font-variant-numeric: tabular-nums; }
 .clist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.citem { --st: var(--keep-ring); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--field); cursor: pointer; box-shadow: inset 4px 0 0 var(--st); }
-.citem[data-status="remove"] { --st: var(--rem-ring); }
+.citem { --st: var(--idle-ring); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--field); cursor: pointer; box-shadow: inset 4px 0 0 var(--st); }
+.citem[data-status="checked"] { --st: var(--keep-ring); } .citem[data-status="remove"] { --st: var(--rem-ring); }
 .citem .nm { font-family: var(--font-display); font-weight: 600; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
 .citem .sub { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
 @media (hover: hover) { .citem:hover { background: var(--accent-soft); } }
 @media (max-width: 640px) { .citem { grid-template-columns: auto minmax(0, 1fr); } .citem .racts { grid-column: 1 / -1; } .citem .racts .rbtn { flex: 1; justify-content: center; } .cal-label { min-width: 0; flex: 1; } .cal-nav { width: 100%; } }
 
-/* ---------- Actions: Remove only (no Keep button) · Delete + Restore for removed tasks ---------- */
+/* ---------- Actions: Remove · Checked / Uncheck · See this later  (removed tasks: Delete · Restore · See this later) ---------- */
 .actions { grid-template-columns: 1fr 1fr; }
-.actions .btn.rem, .actions .btn.del, .actions .btn.restore, .actions .btn.later { grid-column: 1 / -1; }
-.deck .actions:not(.is-rem) .btn.rem, .deck .actions .btn.restore, .deck .actions .btn.later { grid-column: auto; }
+.actions.has-later { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.actions .btn.del, .actions.is-remove:not(.has-later) .btn.restore { grid-column: 1 / -1; }
+.actions.is-remove.has-later { grid-template-columns: 1fr 1fr; }
+.actions.has-later:not(.is-remove) .btn { flex-direction: column; gap: 4px; min-height: 58px; padding: 7px 6px; font-size: 12.5px; line-height: 1.15; }
 .actions .btn.rem { color: var(--rem); }
 .actions .btn.del { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); box-shadow: 0 10px 18px -8px rgba(190,18,60,.8), inset 0 1px 0 rgba(255,255,255,.35); }
 .actions .btn.restore, .actions .btn.later { min-height: 40px; font-size: 13px; }
+.actions.has-later:not(.is-remove) .btn.later { min-height: 58px; font-size: 12.5px; }
+.actions .btn.chk { border-color: rgba(16,185,129,.45); }
 .rbtn.del { color: #fff; background: var(--rem-grad); border-color: rgba(255,255,255,.3); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
 .swipe-overlay.left.del { background: rgba(190,18,60,.2); color: var(--rem); border-color: #be123c; }
 
@@ -841,7 +853,7 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
 .lite .cell { animation: none; }
 .lite .card { transform: none; transform-style: flat; transition: box-shadow .25s; box-shadow: var(--sh-1); }
 .lite .card::before, .lite .card .shine { display: none; }
-.lite .card[data-status="keep"], .lite .card[data-status="remove"] { box-shadow: var(--sh-1), 0 0 0 2px var(--st); }
+.lite .card[data-status="checked"], .lite .card[data-status="remove"] { box-shadow: var(--sh-1), 0 0 0 2px var(--st); }
 .lite .orbit { animation: none; transform: none; background: var(--st); box-shadow: none; }
 .lite .actions { transform: none; }
 .lite .btn { transform: none; }
@@ -853,8 +865,8 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
 .lite .topbar { box-shadow: var(--sh-1); background: var(--glass-strong); }
 .lite .tile::before { display: none; }
 .lite .rbtn { box-shadow: none; background: var(--field); }
-.lite .rbtn.keep.on, .lite .rbtn.rem.on { background-image: none; }
-.lite .rbtn.keep.on { background-color: #047857; } .lite .rbtn.rem.on { background-color: #be123c; }
+.lite .rbtn.rem.on { background-image: none; }
+.lite .rbtn.rem.on { background-color: #be123c; }
 .lite .sdot { box-shadow: none; background: transparent; }
 .lite .thead { background: var(--glass-strong); }
 .lite .trow.flash { animation: none; }
@@ -868,9 +880,22 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
 .lite dialog[open] { animation-duration: .2s; }
 .lite .toast { animation-duration: .25s; }
 .lite .deck .card.sc { box-shadow: var(--sh-2); }
-.lite .sc[data-status="keep"] { box-shadow: var(--sh-1); }
+.lite .sc[data-status="checked"] { box-shadow: var(--sh-1); }
 .lite .dk-deck.enter { animation: none; }
 .lite .dk-shell { transition: none; }
+
+/* ---------- Thumbs-up: shown at the right edge when a task is marked Checked ---------- */
+.thumbfx { position: fixed; right: 12px; top: 46%; z-index: 130; font-size: 44px; line-height: 1; pointer-events: none; user-select: none; -webkit-user-select: none;
+  filter: drop-shadow(0 8px 10px rgba(0,0,0,.28)); animation: thumbIn 1.4s var(--ease) forwards; }
+@keyframes thumbIn {
+  0% { opacity: 0; transform: translateX(90px) scale(.4) rotate(-28deg); }
+  20% { opacity: 1; transform: translateX(0) scale(1.28) rotate(-14deg); }
+  34% { transform: scale(1) rotate(8deg); }
+  48% { transform: scale(1.1) rotate(-5deg); }
+  74% { opacity: 1; transform: translateY(-10px) scale(1) rotate(0); }
+  100% { opacity: 0; transform: translateY(-44px) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) { .thumbfx { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -908,24 +933,27 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   <div id="banner"></div>
 
   <!-- Overview + reports -->
-  <div class="herobar"><button class="btn btn-sm btn-ghost" id="btnHero" type="button" aria-expanded="true" aria-controls="heroSec"><span class="ico" data-i="layers"></span>Overview &amp; reports<span class="ico chev" data-i="chevron"></span></button></div>
+  <div class="herobar"><button class="btn btn-sm btn-ghost" id="btnHero" type="button" aria-expanded="false" aria-controls="heroSec"><span class="ico" data-i="layers"></span>Overview &amp; reports<span class="ico chev" data-i="chevron"></span></button></div>
   <section class="hero" id="heroSec" aria-label="Overview">
     <div class="panel">
       <h2>Overview</h2>
       <div class="overview">
         <div class="tiles">
           <div class="tile t-total static"><div class="lbl"><span class="ico" data-i="layers"></span>Total tasks</div><div class="val" id="vTotal">0</div></div>
-          <button class="tile t-keep" data-status="keep" type="button"><div class="lbl"><span class="ico" data-i="check"></span>Keep In Smart Office</div><div class="val" id="vKeep">0</div></button>
+          <button class="tile t-unc" data-status="unchecked" type="button"><div class="lbl"><span class="ico" data-i="circle"></span>Unchecked</div><div class="val" id="vUnc">0</div></button>
+          <button class="tile t-chk" data-status="checked" type="button"><div class="lbl"><span class="ico" data-i="check"></span>Checked</div><div class="val" id="vChk">0</div></button>
           <button class="tile t-rem" data-status="remove" type="button"><div class="lbl"><span class="ico" data-i="x"></span>Remove from Smart Office</div><div class="val" id="vRem">0</div></button>
         </div>
         <div class="donut-wrap" aria-hidden="true">
           <svg class="donut" viewBox="0 0 168 168">
             <defs>
               <linearGradient id="dgK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+              <linearGradient id="dgU" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
               <linearGradient id="dgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
             </defs>
             <circle class="track" cx="84" cy="84" r="62"/>
-            <circle id="dK" cx="84" cy="84" r="62" stroke="url(#dgK)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
+            <circle id="dU" cx="84" cy="84" r="62" stroke="url(#dgU)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
+            <circle id="dC" cx="84" cy="84" r="62" stroke="url(#dgK)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
             <circle id="dR" cx="84" cy="84" r="62" stroke="url(#dgR)" stroke-dasharray="0 400" transform="rotate(-90 84 84)"/>
           </svg>
           <div class="donut-center"><b id="dTotal">0</b><small>tasks</small></div>
@@ -936,7 +964,8 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
     <div class="panel reports">
       <h2>Reports</h2>
       <div class="row">
-        <button class="btn btn-keep" id="btnDlKeep" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Smart Office Report</span><span class="count" id="cKeep">0</span></button>
+        <button class="btn btn-unc" id="btnDlUnc" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Unchecked Report</span><span class="count" id="cUnc">0</span></button>
+        <button class="btn btn-keep" id="btnDlChk" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Checked Report</span><span class="count" id="cChk">0</span></button>
         <button class="btn btn-rem" id="btnDlRem" type="button"><span style="display:inline-flex;gap:8px;align-items:center"><span class="ico" data-i="download"></span>Download Remove Report</span><span class="count" id="cRem">0</span></button>
         <label class="chk"><input type="checkbox" id="chkApply"> Apply current filters</label>
       </div>
@@ -947,7 +976,8 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   <!-- Toolbar -->
   <section class="toolbar" aria-label="Filters">
     <div class="seg" id="statusTabs" role="tablist" aria-label="Smart Office status">
-      <button type="button" role="tab" data-status="keep" data-cls="keep"><span class="full">Keep In Smart Office</span><span class="short">Keep</span> <span class="n" data-n="keep">0</span></button>
+      <button type="button" role="tab" data-status="unchecked" data-cls="unc">Unchecked <span class="n" data-n="unchecked">0</span></button>
+      <button type="button" role="tab" data-status="checked" data-cls="chk">Checked <span class="n" data-n="checked">0</span></button>
       <button type="button" role="tab" data-status="remove" data-cls="rem"><span class="full">Remove from Smart Office</span><span class="short">Remove</span> <span class="n" data-n="remove">0</span></button>
     </div>
 
@@ -1106,7 +1136,8 @@ const CONFIG = {
   CHUNK: 40,                 // cards rendered per progressive chunk
   DEFAULT_TZ: 'Asia/Kolkata',
   DB_NAME: 'smart-tracker',
-  MAX_REMARK_LEN: 2000
+  MAX_REMARK_LEN: 2000,
+  HERO_MS: 30000             // the Overview & reports panel hides itself this long after it was opened
 };
 
 /* Known Excel columns (matched by header text, never by position) */
@@ -1273,6 +1304,7 @@ const ICONS = {
   later: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   restore: '<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16"/>'
 };
 const icoHTML = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -1334,7 +1366,7 @@ function svgToPng(svg, size) {
 const S = {
   tasks: new Map(),            // id -> task
   meta: {},                    // server meta (columns, last upload ...)
-  filters: { status: 'keep', cats: new Set(), assignees: new Set(), q: '', sort: 'due-asc' },   // everything is in Keep In Smart Office until it is removed
+  filters: { status: 'unchecked', cats: new Set(), assignees: new Set(), q: '', sort: 'due-asc' },   // every task starts Unchecked
   open: new Set(),             // expanded card ids
   tab: new Map(),              // id -> 'details' | 'remarks'
   remarks: new Map(),          // id -> [remarks] (loaded lazily)
@@ -1405,7 +1437,9 @@ async function api(action, payload = {}, { retries = 0, timeout = 70000 } = {}) 
 }
 
 /* ===== 7. DATA: merge, bootstrap, Excel parsing and diff ================= */
-const statusOf = t => (t && t.smartStatus === 'remove') ? 'remove' : 'keep';   // default: everything stays in Keep In Smart Office
+/** unchecked (default) · checked · remove. Older values ('unmarked', 'keep') count as unchecked. */
+const statusOf = t => !t ? 'unchecked' : t.smartStatus === 'remove' ? 'remove' : t.smartStatus === 'checked' ? 'checked' : 'unchecked';
+const TAB_LABEL = { unchecked: 'Unchecked', checked: 'Checked', remove: 'Remove from Smart Office' };
 
 function mergeTasks(list) {
   const changed = [];
@@ -1559,6 +1593,8 @@ function buildPlan(ds) {
     else { const ch = diffFields(old, it, ds.columns); if (ch.length) { it.changes = ch; plan.modItems.push(it); } else plan.same.push(it); }
   });
   S.tasks.forEach((t, id) => { if (!items.has(id)) plan.absent.push(t); });
+  const back = plan.modItems.filter(it => statusOf(S.tasks.get(it.id)) === 'checked').length;
+  if (back) plan.warnings.push(`${back} Checked ${plural(back, 'task', 'tasks')} changed in this file and will move back to Unchecked.`);
   const mode = ds.idColumn ? 'col:' + ds.idColumn : 'composite';
   if (S.meta.identityMode && S.meta.identityMode !== mode && S.tasks.size)
     plan.warnings.unshift('The way tasks are identified differs from the previous upload, so existing tasks may be treated as new.');
@@ -1625,15 +1661,15 @@ function animateNumber(el, to) {
   const t0 = performance.now(), dur = 700;
   (function step(t) { const p = clamp((t - t0) / dur, 0, 1), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if (p < 1 && el._v === to) requestAnimationFrame(step); else el.textContent = to; })(t0);
 }
-function counts() { const c = { all: 0, keep: 0, remove: 0 }; S.tasks.forEach(t => { c.all++; c[statusOf(t)]++; }); return c; }
+function counts() { const c = { all: 0, unchecked: 0, checked: 0, remove: 0 }; S.tasks.forEach(t => { c.all++; c[statusOf(t)]++; }); return c; }
 
 function updateChrome() {
   const c = counts();
-  animateNumber($('#vTotal'), c.all); animateNumber($('#vKeep'), c.keep); animateNumber($('#vRem'), c.remove);
-  $('#dTotal').textContent = c.all; $('#cKeep').textContent = c.keep; $('#cRem').textContent = c.remove;
+  animateNumber($('#vTotal'), c.all); animateNumber($('#vUnc'), c.unchecked); animateNumber($('#vChk'), c.checked); animateNumber($('#vRem'), c.remove);
+  $('#dTotal').textContent = c.all; $('#cUnc').textContent = c.unchecked; $('#cChk').textContent = c.checked; $('#cRem').textContent = c.remove;
   const C = 2 * Math.PI * 62, tot = c.all || 1;
-  const lk = C * c.keep / tot, lr = C * c.remove / tot;
-  [['dK', 0, lk], ['dR', lk, lr]].forEach(([id, off, len]) => {
+  const lu = C * c.unchecked / tot, lc = C * c.checked / tot, lr = C * c.remove / tot;
+  [['dU', 0, lu], ['dC', lu, lc], ['dR', lu + lc, lr]].forEach(([id, off, len]) => {
     const el = $('#' + id); el.setAttribute('stroke-dasharray', (c.all ? Math.max(0, len - (len > 3 ? 2 : 0)) : 0) + ' ' + (C + 10)); el.setAttribute('stroke-dashoffset', -off);
   });
   $$('#statusTabs button').forEach(b => { const on = b.dataset.status === S.filters.status; b.className = on ? 'on ' + (b.dataset.cls || '') : ''; b.setAttribute('aria-selected', on); $('[data-n]', b).textContent = c[b.dataset.status]; });
@@ -1661,7 +1697,7 @@ function createMultiSelect(root, { label, set, optionsOf, onChange }) {
   function paintBtn() { lbl.textContent = label + (set.size ? '' : ' · All'); badge.textContent = set.size; badge.classList.toggle('hidden', !set.size); }
   function buildList() {
     const list = pop.querySelector('.list'); list.replaceChildren();
-    pop.querySelector('.pop-note').textContent = 'Counts in ' + (S.filters.status === 'remove' ? 'Remove from Smart Office' : 'Keep In Smart Office');
+    pop.querySelector('.pop-note').textContent = 'Counts in ' + TAB_LABEL[S.filters.status];
     const opts = optionsOf().filter(o => !q || o.value.toLowerCase().includes(q.toLowerCase()));
     if (!opts.length) list.append(h('div', { class: 'empty-note', text: 'No matches' }));
     opts.forEach(o => list.append(h('label', { class: 'opt' + (o.count ? '' : ' zero') },
@@ -1686,7 +1722,7 @@ function createMultiSelect(root, { label, set, optionsOf, onChange }) {
   const api2 = { refresh() { paintBtn(); if (pop) buildList(); }, close };
   paintBtn(); return api2;
 }
-/** Options of a filter = the values that exist in the tab being viewed (Keep In / Remove from Smart Office), with how many tasks of that tab have each.
+/** Options of a filter = the values that exist in the tab being viewed (Unchecked / Checked / Remove from Smart Office), with how many tasks of that tab have each.
  *  A value that is ticked but has no task in this tab stays listed with 0, so no filter is ever hidden silently. */
 function optionCounts(fn, selected) {
   const m = new Map(); S.tasks.forEach(t => { if (statusOf(t) !== S.filters.status) return; const v = fn(t); m.set(v, (m.get(v) || 0) + 1); });
@@ -1788,13 +1824,15 @@ function updateState() {
     html = `${orbHTML()}<h3>Can’t reach the server</h3><p>Please check your connection and the Apps Script deployment (access: Anyone).</p>`;
     actions = [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => refreshNow(true) }, ico('refresh'), 'Try again')];
   } else if (S.tasks.size === 0) {
-    html = `${orbHTML()}<h3>No tasks yet</h3><p>Upload your Delegated Task Excel export. Every task becomes a card you can keep or remove from the Smart Office.</p>`;
+    html = `${orbHTML()}<h3>No tasks yet</h3><p>Upload your Delegated Task Excel export. Every task becomes a card you can check or remove from the Smart Office.</p>`;
     actions = [h('button', { class: 'btn btn-primary', type: 'button', onclick: openUpload }, ico('upload'), 'Upload Excel')];
   } else if (S.list.length === 0) {
-    const nfl = S.filters.cats.size + S.filters.assignees.size + (S.filters.q.trim() ? 1 : 0), rem = S.filters.status === 'remove';
-    html = nfl ? `<h3>No tasks match these filters</h3><p>Try clearing a filter or switching to the ${rem ? 'Keep In' : 'Remove from'} Smart Office tab.</p>`
-               : `<h3>${rem ? 'Nothing in Remove from Smart Office' : 'Nothing in Keep In Smart Office'}</h3><p>${rem ? 'Tasks you remove from the Smart Office will wait here, and are deleted automatically after ' + S.purgeDays + ' days.' : 'Every task is here by default until you remove it.'}</p>`;
-    actions = [nfl ? h('button', { class: 'btn', type: 'button', onclick: clearFilters }, 'Clear all filters') : h('button', { class: 'btn', type: 'button', onclick: () => setStatusTab(rem ? 'keep' : 'remove') }, rem ? 'Go to Keep In Smart Office' : 'Go to Remove from Smart Office')];
+    const nfl = S.filters.cats.size + S.filters.assignees.size + (S.filters.q.trim() ? 1 : 0), tab = S.filters.status, other = tab === 'unchecked' ? 'checked' : 'unchecked';
+    const hint = { unchecked: 'New and changed tasks appear here. Press “Checked” on a card once you have reviewed it.',
+                   checked: 'Tasks you mark as Checked are listed here. A task returns to Unchecked when a later upload changes it.',
+                   remove: 'Tasks you remove from the Smart Office wait here, and are deleted automatically after ' + S.purgeDays + ' days.' }[tab];
+    html = nfl ? `<h3>No tasks match these filters</h3><p>Try clearing a filter or switching to another tab.</p>` : `<h3>Nothing in ${TAB_LABEL[tab]}</h3><p>${hint}</p>`;
+    actions = [nfl ? h('button', { class: 'btn', type: 'button', onclick: clearFilters }, 'Clear all filters') : h('button', { class: 'btn', type: 'button', onclick: () => setStatusTab(other) }, 'Go to ' + TAB_LABEL[other])];
   }
   if (!html) { st.hidden = true; return false; }
   st.innerHTML = html; st.append(h('div', { style: 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap' }, ...actions)); st.hidden = false;
@@ -1829,9 +1867,9 @@ function clampVal(text) {
   else v.classList.remove('clamp');
   return wrap;
 }
-const statusLabel = s => s === 'remove' ? 'Removed from Smart Office' : 'Kept in Smart Office';
-const statusIcon = s => s === 'remove' ? 'x' : 'check';
-const changedSinceMarked = t => (t.smartStatus === 'keep' || t.smartStatus === 'remove') && t.changeType === 'updated' && (t.dataChangedAt || 0) > (t.statusUpdatedAt || 0);
+const statusLabel = s => s === 'remove' ? 'Removed from Smart Office' : s === 'checked' ? 'Checked' : 'Unchecked';
+const statusIcon = s => s === 'remove' ? 'x' : s === 'checked' ? 'check' : 'circle';
+const changedSinceMarked = t => t.smartStatus === 'remove' && t.changeType === 'updated' && (t.dataChangedAt || 0) > (t.statusUpdatedAt || 0);
 
 const daysLeft = t => Math.max(0, Math.ceil((S.purgeDays * 86400000 - (Date.now() - (t.statusUpdatedAt || Date.now()))) / 86400000));
 function badgesFor(t, skipStatus) {
@@ -1839,6 +1877,7 @@ function badgesFor(t, skipStatus) {
   if (isLatest && t.changeType === 'new') out.push(h('span', { class: 'badge new' }, ico('sparkle'), 'New'));
   if (isLatest && t.changeType === 'updated') out.push(h('span', { class: 'badge upd' }, ico('refresh'), 'Updated'));
   if (!skipStatus && s === 'remove') out.push(h('span', { class: 'badge st-rem' }, ico('x'), 'Remove'));
+  if (!skipStatus && s === 'checked') out.push(h('span', { class: 'badge st-keep' }, ico('check'), 'Checked'));
   if (s === 'remove') {   // days left before the automatic deletion
     const n = daysLeft(t);
     out.push(h('span', { class: 'badge exp' + (n <= 7 ? ' soon' : ''), title: `Deleted automatically ${S.purgeDays} days after it was removed` }, ico('clock'), n <= 0 ? 'Deleting soon' : `Auto-delete in ${n} ${plural(n, 'day', 'days')}`));
@@ -1889,15 +1928,17 @@ function headOf(t) {
       h('div', { class: 'fact' }, ico('user'), h('span', { text: trimOr(t.assignTo) }))));
 }
 
-/** Buttons under a card: there is no "Keep" button - every task is kept until it is removed.
- *  Kept task -> Remove from Smart Office.  Removed task -> Delete permanently (and a quiet Restore). */
+/** Buttons under a card.  Unchecked task: Remove · Checked · See this later.  Checked task: Remove · Uncheck · See this later.
+ *  Removed task: Delete permanently · Restore (back to Unchecked) · See this later.  (Grid / calendar pop-up: the same without "See this later".) */
 function buildActions(t, mode) {
-  const rem = statusOf(t) === 'remove';
-  return h('div', { class: 'actions' + (rem ? ' is-rem' : '') },
+  const s = statusOf(t), rem = s === 'remove', later = mode === 'deck';
+  return h('div', { class: 'actions is-' + s + (later ? ' has-later' : '') },
     rem ? h('button', { class: 'btn del', type: 'button', dataset: { act: 'delete' } }, ico('trash'), 'Delete permanently')
         : h('button', { class: 'btn rem', type: 'button', dataset: { act: 'remove' } }, ico('x'), 'Remove from Smart Office'),
-    rem && h('button', { class: 'btn btn-ghost restore', type: 'button', dataset: { act: 'keep' } }, ico('restore'), 'Restore to Smart Office'),
-    mode === 'deck' && h('button', { class: 'btn btn-ghost later', type: 'button', dataset: { act: 'later' } }, ico('later'), 'See this later'));
+    rem ? h('button', { class: 'btn btn-ghost restore', type: 'button', dataset: { act: 'restore' } }, ico('restore'), 'Restore to Smart Office')
+        : s === 'checked' ? h('button', { class: 'btn unchk', type: 'button', dataset: { act: 'uncheck' } }, ico('restore'), 'Uncheck')
+        : h('button', { class: 'btn chk', type: 'button', dataset: { act: 'check' } }, ico('check'), 'Checked'),
+    later && h('button', { class: 'btn btn-ghost later', type: 'button', dataset: { act: 'later' } }, ico('later'), 'See this later'));
 }
 
 /** One task card. mode: 'deck' = the big top card (swipeable) · 'shell' = a plain card waiting behind it · 'popup' = the detail popup of the grid / calendar.
@@ -1939,7 +1980,7 @@ function bindCardEvents(root) {
     const li = a.closest('.cell'), id = li && li.dataset.id; if (!id) return;
     const inDeck = li.classList.contains('dk-deck');
     switch (a.dataset.act) {
-      case 'keep': case 'remove': case 'delete': inDeck ? deckAct(id, a.dataset.act) : userAct(id, a.dataset.act, a); break;
+      case 'check': case 'uncheck': case 'restore': case 'remove': case 'delete': inDeck ? deckAct(id, a.dataset.act) : userAct(id, a.dataset.act, a); break;
       case 'later': deckAct(id, 'later'); break;
       case 'tab': setTab(id, a.dataset.tab); break;
       case 'addRemark': addRemark(id); break;
@@ -2009,42 +2050,49 @@ function flyOut(li, dir, done) {
   if (RM.matches) { done(); return; }
   li.classList.add('flying');
   li.style.transition = 'transform .32s ease-out, opacity .32s ease-out';
-  li.style.transform = `translate3d(${dir === 'right' ? '' : '-'}${Math.max(innerWidth, 500)}px, 40px, 0) rotate(${dir === 'right' ? 24 : -24}deg)`;
+  li.style.transform = dir === 'up' ? 'translate3d(0, -70px, 0) scale(.92)' : `translate3d(${dir === 'right' ? '' : '-'}${Math.max(innerWidth, 500)}px, 40px, 0) rotate(${dir === 'right' ? 24 : -24}deg)`;
   li.style.opacity = '0';
   setTimeout(done, 300);
 }
-/** action: 'later' (card goes to the back of the deck) · 'remove' / 'delete' (asks for confirmation first) · 'keep' (restore). */
+/** After a card has gone, bring the top of the deck back into sight (the page is scrolled, the card itself never scrolls). */
+function deckIntoView() {
+  const w = $('#deckWrap'); if (S.view !== 'deck' || w.hidden) return;
+  const y = w.getBoundingClientRect().top;
+  if (y < 70) scrollTo({ top: Math.max(0, scrollY + y - 96), behavior: LITE || RM.matches ? 'instant' : 'smooth' });
+}
+/** action: 'later' (card goes to the back of the deck) · 'check' / 'uncheck' / 'restore' (status moves) · 'remove' / 'delete' (ask for confirmation first). */
 async function deckAct(id, action) {
   const t = S.tasks.get(id); if (!t || !S.cardEls.get(id) || deckBusy) return;
-  if (action === 'keep' && statusOf(t) === 'keep') return;
+  const to = ACT_STATUS[action];
+  if (to && statusOf(t) === to) return;
   if (action === 'remove' || action === 'delete') {
     if (offlineGuard()) return;
     deckBusy = true;
     const ok = await confirmDialog(action, t);
     deckBusy = false;
     if (!ok) return;
-  }
+  } else if (to && offlineGuard()) return;
   const li = S.cardEls.get(id);   // the deck may have been redrawn while the pop-up was open
-  const fly = () => new Promise(res => li ? flyOut(li, action === 'later' ? 'right' : 'left', res) : res());
+  const dir = action === 'later' ? 'right' : to ? 'up' : 'left';
+  const fly = () => new Promise(res => li ? flyOut(li, dir, res) : res());
   deckBusy = true;
   if (action === 'delete') {
     const [ok] = await Promise.all([deleteTask(id), fly()]);
     deckBusy = false;
-    render({ animate: false });
+    render({ animate: false }); deckIntoView();
     if (ok) toast({ kind: 'ok', title: 'Task deleted permanently', text: cut(t.name, 70), ms: 4500 });
     return;
   }
   await fly();
   deckBusy = false;
-  const prev = statusOf(t);
   if (action === 'later') sendToBack(id);
+  else if (to) markStatus(id, action, null, { quiet: true });
   else {
-    setStatus(id, action, null, { quiet: true });
-    if (matches(t)) sendToBack(id);      // still part of this deck (the "All" tab): move it out of the way
-    toast({ kind: 'ok', title: action === 'remove' ? 'Moved to Remove from Smart Office' : 'Restored to Smart Office', text: cut(t.name, 70), ms: 6000,
-      action: { label: 'Undo', fn: () => { S.back.delete(id); saveBack(); setStatus(id, prev); } } });
+    const prev = statusOf(t);
+    if (setStatus(id, 'remove', null, { quiet: true }))
+      toast({ kind: 'ok', title: 'Moved to Remove from Smart Office', text: cut(t.name, 70), ms: 6000, action: { label: 'Undo', fn: () => setStatus(id, prev) } });
   }
-  render({ animate: false });
+  render({ animate: false }); deckIntoView();
 }
 
 function attachSwipe(li, id) {
@@ -2144,7 +2192,7 @@ function initCalendar() {
   day.addEventListener('click', e => {
     const it = e.target.closest('.citem'); if (!it) return;
     const id = it.dataset.id, a = e.target.closest('[data-act]');
-    if (a && ['keep', 'remove', 'delete'].includes(a.dataset.act)) userAct(id, a.dataset.act, a);
+    if (a && ['check', 'uncheck', 'restore', 'remove', 'delete'].includes(a.dataset.act)) userAct(id, a.dataset.act, a);
     else openDetail(id, a && a.dataset.act === 'remarks' ? 'remarks' : 'details');
   });
   day.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('citem')) { e.preventDefault(); openDetail(e.target.dataset.id, 'details'); } });
@@ -2154,13 +2202,15 @@ function initCalendar() {
 /** On wide screens the table scrolls inside its own box; on phones/tablets it scrolls with the page (no nested scrolling). */
 const tblScrolls = () => !document.documentElement.classList.contains('pgscroll');
 
-/** Row / calendar buttons: Remove (kept task) · Delete + Restore (removed task) · remarks. */
+/** Row / calendar buttons: Remove + Checked (unchecked task) · Remove + Uncheck (checked task) · Delete + Restore (removed task) · remarks. */
 function racts(t) {
-  const rem = statusOf(t) === 'remove';
+  const s = statusOf(t), rem = s === 'remove';
   return h('div', { class: 'racts' },
     rem ? h('button', { class: 'rbtn del', type: 'button', dataset: { act: 'delete' }, title: 'Delete permanently' }, ico('trash'), h('span', { class: 'lbl', text: 'Delete' }))
         : h('button', { class: 'rbtn rem', type: 'button', dataset: { act: 'remove' }, title: 'Remove from Smart Office' }, ico('x'), h('span', { class: 'lbl', text: 'Remove' })),
-    rem && h('button', { class: 'rbtn keep', type: 'button', dataset: { act: 'keep' }, title: 'Restore to Smart Office' }, ico('restore'), h('span', { class: 'lbl', text: 'Restore' })),
+    rem ? h('button', { class: 'rbtn unchk', type: 'button', dataset: { act: 'restore' }, title: 'Restore to Smart Office' }, ico('restore'), h('span', { class: 'lbl', text: 'Restore' }))
+        : s === 'checked' ? h('button', { class: 'rbtn unchk', type: 'button', dataset: { act: 'uncheck' }, title: 'Move back to Unchecked' }, ico('restore'), h('span', { class: 'lbl', text: 'Uncheck' }))
+        : h('button', { class: 'rbtn chk', type: 'button', dataset: { act: 'check' }, title: 'Mark as Checked' }, ico('check'), h('span', { class: 'lbl', text: 'Checked' })),
     h('button', { class: 'rbtn note', type: 'button', dataset: { act: 'remarks' }, title: 'SM Sir’s remarks' }, ico('note'), h('span', { class: 'rc', text: t.smRemarkCount || 0 })));
 }
 
@@ -2210,7 +2260,7 @@ function initTable() {
   tb.addEventListener('click', e => {
     const tr = e.target.closest('.trow'); if (!tr) return;
     const id = tr.dataset.id, a = e.target.closest('[data-act]');
-    if (a && ['keep', 'remove', 'delete'].includes(a.dataset.act)) userAct(id, a.dataset.act, a);
+    if (a && ['check', 'uncheck', 'restore', 'remove', 'delete'].includes(a.dataset.act)) userAct(id, a.dataset.act, a);
     else if (a && a.dataset.act === 'remarks') openDetail(id, 'remarks');
     else openDetail(id, 'details');
   });
@@ -2326,16 +2376,18 @@ function confirmDialog(kind, t) {
 const offlineGuard = () => { if (!navigator.onLine) { toast({ kind: 'err', title: 'You’re offline', text: 'Reconnect to make changes.' }); return true; } return false; };
 
 function setStatus(id, which, btn, opts = {}) {
-  const t = S.tasks.get(id); if (!t || offlineGuard()) return;
-  if (statusOf(t) === which) return;                                // already there
+  const t = S.tasks.get(id); if (!t || offlineGuard()) return false;
+  if (statusOf(t) === which) return false;                                // already there
   if (btn) { const r = btn.getBoundingClientRect(); btn = { getBoundingClientRect: () => r }; }   // the buttons are rebuilt below: remember where it was
   const prev = { smartStatus: t.smartStatus, statusUpdatedAt: t.statusUpdatedAt };
   t.smartStatus = which; t.statusUpdatedAt = Date.now();            // optimistic
   S.pending.add(id);
+  const fk = which === 'checked' ? 'keep' : which === 'remove' ? 'remove' : 'unmarked';   // look of the effect
+  if (which === 'checked') thumbFx();
   patchCard(t); updateChrome();
   if (!opts.quiet) {                                                // quiet = the deck handles the screen itself
-    const card = cardOf(id); if (card && !card.closest('.dk-deck')) fxStatus(card, which, btn);
-    rowFx(id, which, btn);
+    const card = cardOf(id); if (card && !card.closest('.dk-deck')) fxStatus(card, fk, btn);
+    rowFx(id, fk, btn);
     afterStatus(id);
   }
   const run = async () => {
@@ -2353,6 +2405,7 @@ function setStatus(id, which, btn, opts = {}) {
   const p = (S.chains.get(id) || Promise.resolve()).then(run);
   S.chains.set(id, p);
   p.finally(() => { if (S.chains.get(id) === p) { S.chains.delete(id); S.pending.delete(id); } saveCache(); });
+  return true;
 }
 /** Bring the visible view in line after a status change. */
 function afterStatus(id) {
@@ -2369,16 +2422,28 @@ function leaveIfFiltered(id) {
   }, 900);
 }
 
+/** check -> Checked · uncheck / restore -> Unchecked.  No confirmation: it is one tap, and the toast offers Undo. */
+const ACT_STATUS = { check: 'checked', uncheck: 'unchecked', restore: 'unchecked' };
+const ACT_TITLE = { check: 'Moved to Checked', uncheck: 'Moved back to Unchecked', restore: 'Restored to Unchecked' };
+function markStatus(id, act, btn, opts = {}) {
+  const t = S.tasks.get(id); if (!t) return false;
+  const prev = statusOf(t);
+  if (!setStatus(id, ACT_STATUS[act], btn, opts)) return false;
+  toast({ kind: 'ok', title: ACT_TITLE[act], text: cut(t.name, 70), ms: 5000, action: { label: 'Undo', fn: () => setStatus(id, prev) } });
+  return true;
+}
+
 /** What a person asks for with a button (grid, calendar, pop-up). Removing and deleting always ask first. */
 async function userAct(id, act, btn) {
   const t = S.tasks.get(id); if (!t) return;
-  if (act === 'keep') { setStatus(id, 'keep', btn); return; }       // restore
+  if (ACT_STATUS[act]) { markStatus(id, act, btn); return; }
   if (act === 'remove') {
     if (statusOf(t) === 'remove' || offlineGuard()) return;
     if (!(await confirmDialog('remove', t))) return;
     const cur = S.tasks.get(id); if (!cur || statusOf(cur) === 'remove') return;
-    setStatus(id, 'remove', btn);
-    toast({ kind: 'ok', title: 'Moved to Remove from Smart Office', text: cut(t.name, 70), ms: 6000, action: { label: 'Undo', fn: () => setStatus(id, 'keep') } });
+    const prev = statusOf(cur);
+    if (setStatus(id, 'remove', btn))
+      toast({ kind: 'ok', title: 'Moved to Remove from Smart Office', text: cut(t.name, 70), ms: 6000, action: { label: 'Undo', fn: () => setStatus(id, prev) } });
     return;
   }
   if (act === 'delete') {
@@ -2525,11 +2590,11 @@ async function confirmSync() {
   const ds = plan.ds, todo = [...plan.newItems, ...plan.modItems];
   S.uploading = true; upShow(3); upEl('upClose').classList.add('hidden'); upFoot(); setProgress(null, 'Uploading tasks…');
   const uploadId = uid(), batches = []; for (let i = 0; i < todo.length; i += CONFIG.BATCH_SIZE) batches.push(todo.slice(i, i + CONFIG.BATCH_SIZE));
-  let added = 0, modified = 0, unchanged = plan.same.length;
+  let added = 0, modified = 0, unchanged = plan.same.length, rechecked = 0;
   try {
     for (let i = 0; i < batches.length; i++) {
       const r = await api('uploadBatch', { uploadId, batchIndex: i, batchTotal: batches.length, idColumn: ds.idColumn || '', rows: batches[i].map(it => it.rec) }, { retries: 1, timeout: 120000 });
-      added += r.added; modified += r.modified; unchanged += r.unchanged;
+      added += r.added; modified += r.modified; unchanged += r.unchanged; rechecked += r.rechecked || 0;
       setProgress((i + 1) / (batches.length + 1), `Saved ${Math.min((i + 1) * CONFIG.BATCH_SIZE, todo.length)} of ${todo.length} tasks…`);
     }
     setProgress(.92, 'Finishing up…');
@@ -2545,7 +2610,7 @@ async function confirmSync() {
     upEl('uploadDlg').close();
     render({ animate: true });
     FX.confetti();
-    toast({ kind: 'ok', title: 'Sync complete', text: `${added} new · ${modified} updated · ${unchanged} unchanged` + (plan.skipped ? ` · ${plan.skipped} deleted earlier (skipped)` : ''), ms: 6000 });
+    toast({ kind: 'ok', title: 'Sync complete', text: `${added} new · ${modified} updated · ${unchanged} unchanged` + (rechecked ? ` · ${rechecked} moved back to Unchecked` : '') + (plan.skipped ? ` · ${plan.skipped} deleted earlier (skipped)` : ''), ms: 6000 });
   } catch (e) {
     S.uploading = false;
     upEl('upClose').classList.remove('hidden');
@@ -2580,7 +2645,7 @@ function initUpload() {
  * The only addition is the last column "SM Sir's last remark".
  * Print Date (row 3) is always the moment of download. */
 const REPORT_WIDTHS = { stage: 11.11, name: 44.05, description: 255, meetingNo: 25.57, priority: 9.14, startDate: 11.83, dueDate: 11.83, category: 10.93, assignTo: 22.23, coordinator: 22.23, lastRemarks: 255 };
-const REPORT_LABEL = { keep: 'Keep In Smart Office', remove: 'Remove from Smart Office' };
+const REPORT_LABEL = TAB_LABEL, REPORT_TAG = { unchecked: 'Unchecked', checked: 'Checked', remove: 'Remove' };
 
 function reportTasks(status) {
   let tasks = [...S.tasks.values()].filter(t => statusOf(t) === status);
@@ -2589,7 +2654,7 @@ function reportTasks(status) {
 }
 
 /** Builds one plain workbook from the given tasks. */
-async function buildReport(tasks, { fileTag = 'Keep' } = {}) {
+async function buildReport(tasks, { fileTag = 'Report' } = {}) {
   let cols = asArray(S.meta.columns).filter(c => c && c.header && c.key);
   if (!cols.length) cols = KNOWN.map(k => ({ header: k.label, key: k.key }));
   const LAST = "SM Sir's last remark", n = cols.length + 1;
@@ -2625,9 +2690,9 @@ function saveBlob(blob, name) {
 
 async function exportReport(status, srcBtn) {
   const label = REPORT_LABEL[status], tasks = reportTasks(status);
-  if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: `No tasks are marked “${label}”` + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
+  if (!tasks.length) { toast({ kind: 'info', title: 'Nothing to download', text: `No tasks are in “${label}”` + ($('#chkApply').checked ? ' with the current filters.' : ' yet.') }); return; }
   try { await needLib('ExcelJS'); } catch (e) { toast({ kind: 'err', title: 'Excel library missing', text: e.message }); return; }
-  const r = await buildReport(tasks, { fileTag: status === 'keep' ? 'Keep' : 'Remove' });
+  const r = await buildReport(tasks, { fileTag: REPORT_TAG[status] });
   saveBlob(r.blob, r.name);
   flyFile(srcBtn); toast({ kind: 'ok', title: 'Report downloaded', text: `${r.count} ${plural(r.count, 'task', 'tasks')} · ${label}` });
 }
@@ -2699,6 +2764,12 @@ function fxStatus(card, kind, btn) {
     if (!LITE) { void card.offsetWidth; card.classList.add(ok ? 'pulse-keep' : 'pulse-rem'); setTimeout(() => card.classList.remove('pulse-keep', 'pulse-rem'), 850); }   // 3-D pulse only on capable screens
     FX.burst(br.left + br.width / 2, br.top + br.height / 2, kind, 30);
   }
+}
+/** A small thumbs-up pops in at the right edge of the screen when a task is marked Checked. */
+function thumbFx() {
+  const el = h('div', { class: 'thumbfx', 'aria-hidden': 'true', text: '👍' });
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1500);
 }
 function flyFile(fromEl) {
   if (RM.matches || !fromEl) return;
@@ -2844,9 +2915,17 @@ async function boot() {
   paintViewToggle();
   const heroBtn = $('#btnHero'), root = document.documentElement;
   const paintHero = () => heroBtn.setAttribute('aria-expanded', String(!root.classList.contains('hero-off')));
-  heroBtn.addEventListener('click', () => { const off = root.classList.toggle('hero-off'); try { localStorage.setItem('st_hero', off ? '0' : '1'); } catch (e) { /* private mode */ } paintHero(); });
+  let heroTimer = 0;
+  const hideHero = () => { clearTimeout(heroTimer); heroTimer = 0; root.classList.add('hero-off'); paintHero(); };
+  heroBtn.style.setProperty('--hero-ms', CONFIG.HERO_MS + 'ms');
+  heroBtn.addEventListener('click', () => {              // hidden by default; once opened it hides itself again after CONFIG.HERO_MS (30 s)
+    if (!root.classList.contains('hero-off')) { hideHero(); return; }
+    root.classList.remove('hero-off'); paintHero();
+    clearTimeout(heroTimer); heroTimer = setTimeout(hideHero, CONFIG.HERO_MS);
+  });
   paintHero();
-  $('#btnDlKeep').addEventListener('click', e => exportReport('keep', e.currentTarget));
+  $('#btnDlUnc').addEventListener('click', e => exportReport('unchecked', e.currentTarget));
+  $('#btnDlChk').addEventListener('click', e => exportReport('checked', e.currentTarget));
   $('#btnDlRem').addEventListener('click', e => exportReport('remove', e.currentTarget));
   $('#btnInstall').addEventListener('click', onInstallClick);
   $('#insClose').addEventListener('click', () => upEl('installDlg').close());
