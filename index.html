@@ -1022,6 +1022,18 @@ html.side .search .ico { left: 12px; width: 16px; height: 16px; }
 html.side .search .field { padding-left: 36px; }
 html.side .ms > .btn { min-height: 34px; border-radius: 12px; }
 html.side .filters #btnClear { width: auto; justify-self: start; min-height: 32px; padding: 0 14px; font-size: 13px; }
+
+/* Description in the card head */
+.head .desc { margin-top: 2px; align-items: flex-start; cursor: pointer; color: var(--text); }
+.head .desc .ico { margin-top: 2px; }
+.head .desc span { font-size: 13.5px; line-height: 1.4; }
+.deck .head .desc span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (max-height: 720px) { .deck .head .desc span { -webkit-line-clamp: 2; } }
+/* Pastel gradient per Category (set by paintCat) */
+.card.sc.cc { --c1: hsl(var(--ch), 85%, 93%); --c2: hsl(calc(var(--ch) + 35), 80%, 87%); background: linear-gradient(135deg, var(--c1), var(--c2)); }
+[data-theme="dark"] .card.sc.cc { --c1: hsl(var(--ch), 38%, 25%); --c2: hsl(calc(var(--ch) + 35), 42%, 18%); }
+.card.sc.cc[data-status="checked"] { background: linear-gradient(150deg, var(--keep-soft), transparent 70%), linear-gradient(135deg, var(--c1), var(--c2)); }
+.card.sc.cc[data-status="remove"] { background: linear-gradient(150deg, var(--rem-soft), transparent 70%), linear-gradient(135deg, var(--c1), var(--c2)); }
 </style>
 </head>
 <body>
@@ -2039,7 +2051,6 @@ function buildMore(t, tab) {
     h('div', { class: 'kv' },
       h('div', { class: 'row two' }, kvRow('Task Stage', t.stage && String(t.stage).trim() ? h('div', null, chipFor(stageKind(t.stage), String(t.stage).trim())) : textVal('')),
         kvRow('Priority', t.priority && String(t.priority).trim() ? h('div', null, chipFor(prioKind(t.priority), String(t.priority).trim())) : textVal(''))),
-      kvRow('Description', clampVal(t.description)),
       h('div', { class: 'row two', dataset: { dup: '1' } }, kvRow('Start Date', textVal(isoToDMY(t.startISO) || t.startDate)), kvRow('Due Date', textVal(isoToDMY(t.dueISO) || t.dueDate))),
       h('div', { class: 'row two', dataset: { dup: '1' } }, kvRow('Category', textVal(t.category)), kvRow('Assign To', textVal(t.assignTo))),
       h('div', { class: 'row two' }, kvRow('Coordinator', textVal(t.coordinator)), kvRow('Meeting No', t.meetingNo && String(t.meetingNo).trim() ? h('div', null, chipFor('', String(t.meetingNo).trim())) : textVal(''))),
@@ -2062,16 +2073,16 @@ function buildMore(t, tab) {
     details, remarksPane));
 }
 
-/** Head of a card: badges, title and the key facts. */
 function headOf(t) {
-  const start = trimOr(t.startDate && (isoToDMY(t.startISO) || String(t.startDate).trim())), due = trimOr(isoToDMY(t.dueISO) || t.dueDate);
+  const start = trimOr(t.startDate && (isoToDMY(t.startISO) || String(t.startDate).trim())), due = trimOr(isoToDMY(t.dueISO) || t.dueDate), desc = String(t.description == null ? '' : t.description).trim();
   return h('div', { class: 'head' },
     h('div', { class: 'badges' }, ...badgesFor(t)),
     h('div', { class: 'title', text: trimOr(t.name, 'Untitled task') }),
     h('div', { class: 'facts' },
       h('div', { class: 'fact' }, ico('calendar'), h('span', null, 'Start ', h('b', { text: start }), '  ·  Due ', h('b', { text: due }))),
       h('div', { class: 'fact' }, ico('tag'), chipFor('', trimOr(t.category))),
-      h('div', { class: 'fact' }, ico('user'), h('span', { text: trimOr(t.assignTo) }))));
+      h('div', { class: 'fact' }, ico('user'), h('span', { text: trimOr(t.assignTo) })),
+      desc ? h('div', { class: 'fact desc', dataset: { act: 'fulltext' }, title: 'Click to read the full description' }, ico('note'), h('span', { text: desc })) : null));
 }
 
 /** Buttons under a card.  Unchecked task: Remove · Checked · See this later.  Checked task: Remove · Uncheck · See this later.
@@ -2087,6 +2098,19 @@ function buildActions(t, mode) {
     later && h('button', { class: 'btn btn-ghost later', type: 'button', dataset: { act: 'later' } }, ico('later'), 'See this later'));
 }
 
+/* ---- pastel colour per Category: each Category gets its own colour, and a Category that appears later automatically gets the next free one ---- */
+const CAT_MAP = (() => { try { return JSON.parse(localStorage.getItem('st_catcolors') || '{}') || {}; } catch (e) { return {}; } })();
+function catHue(t) {
+  const k = norm(String(t.category || '').trim() || '(Blank)'), n = () => Object.keys(CAT_MAP).length;
+  if (!(k in CAT_MAP)) {
+    if (!n()) [...new Set([...S.tasks.values()].map(x => norm(String(x.category || '').trim() || '(Blank)')))].sort().forEach(c => { CAT_MAP[c] = n(); });   // first time: every Category already loaded, A to Z
+    if (!(k in CAT_MAP)) CAT_MAP[k] = n();
+    try { localStorage.setItem('st_catcolors', JSON.stringify(CAT_MAP)); } catch (e) { /* private mode */ }
+  }
+  return Math.round((CAT_MAP[k] * 137.508 + 200) % 360);   // the golden angle keeps neighbouring colours far apart
+}
+function paintCat(card, t) { card.classList.add('cc'); card.style.setProperty('--ch', catHue(t)); }
+
 /** One task card. mode: 'deck' = the big top card (swipeable) · 'shell' = a plain card waiting behind it · 'popup' = the detail popup of the grid / calendar.
  *  Every card shows the full details and the SM Sir's Remarks tab straight away. */
 function createCell(t, mode = 'popup', index = 0) {
@@ -2094,10 +2118,12 @@ function createCell(t, mode = 'popup', index = 0) {
   const li = h('li', { class: 'cell dk-' + mode, dataset: { id } });
   if (mode === 'shell') {
     li.style.setProperty('--d', index); li.setAttribute('aria-hidden', 'true');
-    li.append(h('article', { class: 'card sc shell', dataset: { id, status: s } }, headOf(t)));
+    const shell = h('article', { class: 'card sc shell', dataset: { id, status: s } }, headOf(t)); paintCat(shell, t);
+    li.append(shell);
     return li;
   }
   const card = h('article', { class: 'card sc ' + mode, dataset: { id, status: s }, 'aria-label': trimOr(t.name, 'Task') });
+  paintCat(card, t);
   const actions = buildActions(t, mode);
   card.append(h('span', { class: 'fxlayer' }), h('div', { class: 'orbit', title: statusLabel(s) }, ico(statusIcon(s))), headOf(t), buildMore(t, tab), actions);
   if (mode === 'deck') card.prepend(h('div', { class: 'swipe-overlay' }));
