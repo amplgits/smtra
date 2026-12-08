@@ -988,6 +988,40 @@ html.side #toasts .toast, html.side[data-view="deck"] #toasts .toast { pointer-e
 
 /* Laptop / desktop / tablet: the deck card stretches to the full width available */
 html.side .deck { max-width: none; }
+
+/* Category + Assign To: two small buttons side by side; the list opens as a card over the panel */
+html.side .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.side .filters > :not(.ms) { grid-column: 1 / -1; }
+html.side .toolbar, html.side .ms { position: static; }
+html.side .ms > .btn { min-width: 0; padding: 0 8px; min-height: 40px; font-size: 12.5px; gap: 2px; }
+html.side .ms > .btn .ico { width: 14px; height: 14px; }
+html.side .ms > .btn > span:first-child { min-width: 0; gap: 6px; }
+html.side .ms > .btn .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.side .ms .pop-panel { position: absolute; left: 14px; right: 14px; top: 62px; bottom: 14px; width: auto; max-width: none; margin-top: 0; display: flex; flex-direction: column; background: var(--solid); box-shadow: var(--sh-3); animation: popIn .25s var(--ease); }
+html.side .ms .list { flex: 1 1 auto; min-height: 0; max-height: none; }
+@media (max-width: 1000px) { html.side .ms > .btn { font-size: 12px; padding: 0 6px; } }
+
+/* Category / Assign To options as small buttons side by side (selected = filled) */
+html.side .ms .list { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 2px; }
+html.side .ms .opt { flex: none; max-width: 100%; min-height: 34px; padding: 0 12px; gap: 6px; border-radius: 20px; border: 1px solid var(--line); background: var(--field); box-shadow: var(--sh-1); font-size: 13px; font-weight: 600; }
+html.side .ms .opt:hover { background: var(--accent-soft); }
+html.side .ms .opt input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+html.side .ms .opt span.t { flex: none; }
+html.side .ms .opt:has(input:checked), html.side .ms .opt:has(input:checked):hover { color: #fff; background: var(--grad-primary); border-color: transparent; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+html.side .ms .opt:has(input:checked) span.c { color: rgba(255,255,255,.85); }
+html.side .ms .opt:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Browse tasks panel: every control is a small button, like Deck / Grid / Calendar */
+html.side .side { gap: 8px; padding: 10px; }
+html.side .toolbar, html.side .filter-row, html.side .filters, html.side .resultbar { gap: 8px; }
+html.side .side-head { padding-bottom: 8px; }
+html.side #statusTabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 14px; }
+html.side #statusTabs button { width: auto; flex: 0 0 auto; min-height: 34px; padding: 0 10px; gap: 6px; font-size: 13px; border-radius: 11px; }
+html.side .search .field, html.side .filters select.field { min-height: 36px; font-size: 13px; border-radius: 12px; }
+html.side .search .ico { left: 12px; width: 16px; height: 16px; }
+html.side .search .field { padding-left: 36px; }
+html.side .ms > .btn { min-height: 34px; border-radius: 12px; }
+html.side .filters #btnClear { width: auto; justify-self: start; min-height: 32px; padding: 0 14px; font-size: 13px; }
 </style>
 </head>
 <body>
