@@ -343,6 +343,8 @@ select.field { appearance: none; -webkit-appearance: none; padding-right: 36px; 
 .ms .opt input:checked { background: var(--grad-primary); } .ms .opt input:checked::after { transform: scale(1); }
 .ms .opt span.t { flex: 1; overflow-wrap: anywhere; }
 .ms .opt span.c { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ms .pop-note { margin-top: 8px; padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--faint); }
+.ms .opt.zero span.t { color: var(--faint); }
 .ms .pop-foot { display: flex; justify-content: space-between; margin-top: 8px; }
 .ms .badge-n { background: var(--grad-primary); color: #fff; border-radius: 20px; font-size: 12px; padding: 0 8px; min-width: 22px; text-align: center; }
 .daterange { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1659,9 +1661,10 @@ function createMultiSelect(root, { label, set, optionsOf, onChange }) {
   function paintBtn() { lbl.textContent = label + (set.size ? '' : ' · All'); badge.textContent = set.size; badge.classList.toggle('hidden', !set.size); }
   function buildList() {
     const list = pop.querySelector('.list'); list.replaceChildren();
+    pop.querySelector('.pop-note').textContent = 'Counts in ' + (S.filters.status === 'remove' ? 'Remove from Smart Office' : 'Keep In Smart Office');
     const opts = optionsOf().filter(o => !q || o.value.toLowerCase().includes(q.toLowerCase()));
     if (!opts.length) list.append(h('div', { class: 'empty-note', text: 'No matches' }));
-    opts.forEach(o => list.append(h('label', { class: 'opt' },
+    opts.forEach(o => list.append(h('label', { class: 'opt' + (o.count ? '' : ' zero') },
       h('input', { type: 'checkbox', checked: set.has(o.value) ? true : null, onchange: e => { e.target.checked ? set.add(o.value) : set.delete(o.value); paintBtn(); onChange(); } }),
       h('span', { class: 't', text: o.value }), h('span', { class: 'c', text: o.count }))));
     $$('input', list).forEach((i, k) => { i.checked = set.has(opts[k].value); });
@@ -1670,6 +1673,7 @@ function createMultiSelect(root, { label, set, optionsOf, onChange }) {
     if (pop) return;
     pop = h('div', { class: 'pop-panel', role: 'group', 'aria-label': label + ' filter' },
       h('input', { class: 'field', type: 'search', placeholder: 'Search ' + label.toLowerCase() + '…', 'aria-label': 'Search ' + label, oninput: e => { q = e.target.value; buildList(); } }),
+      h('div', { class: 'pop-note' }),
       h('div', { class: 'list' }),
       h('div', { class: 'pop-foot' }, h('button', { class: 'linkbtn', type: 'button', text: 'Clear', onclick: () => { set.clear(); paintBtn(); buildList(); onChange(); } }), h('button', { class: 'linkbtn', type: 'button', text: 'Done', onclick: close })));
     root.append(pop); btn.setAttribute('aria-expanded', 'true'); q = ''; buildList();
@@ -1682,15 +1686,18 @@ function createMultiSelect(root, { label, set, optionsOf, onChange }) {
   const api2 = { refresh() { paintBtn(); if (pop) buildList(); }, close };
   paintBtn(); return api2;
 }
-function optionCounts(fn) {
-  const m = new Map(); S.tasks.forEach(t => { const v = fn(t); m.set(v, (m.get(v) || 0) + 1); });
+/** Options of a filter = the values that exist in the tab being viewed (Keep In / Remove from Smart Office), with how many tasks of that tab have each.
+ *  A value that is ticked but has no task in this tab stays listed with 0, so no filter is ever hidden silently. */
+function optionCounts(fn, selected) {
+  const m = new Map(); S.tasks.forEach(t => { if (statusOf(t) !== S.filters.status) return; const v = fn(t); m.set(v, (m.get(v) || 0) + 1); });
+  if (selected) selected.forEach(v => { if (!m.has(v)) m.set(v, 0); });
   return [...m].map(([value, count]) => ({ value, count })).sort((a, b) => COLLATOR.compare(a.value, b.value));
 }
 let msCat, msAssign, msAll = [];
 function initFilters() {
   const f = S.filters;
-  msCat = createMultiSelect($('#msCat'), { label: 'Category', set: f.cats, optionsOf: () => optionCounts(catOf), onChange: () => render({ animate: true }) });
-  msAssign = createMultiSelect($('#msAssign'), { label: 'Assign To', set: f.assignees, optionsOf: () => optionCounts(whoOf), onChange: () => render({ animate: true }) });
+  msCat = createMultiSelect($('#msCat'), { label: 'Category', set: f.cats, optionsOf: () => optionCounts(catOf, f.cats), onChange: () => render({ animate: true }) });
+  msAssign = createMultiSelect($('#msAssign'), { label: 'Assign To', set: f.assignees, optionsOf: () => optionCounts(whoOf, f.assignees), onChange: () => render({ animate: true }) });
   msAll = [msCat, msAssign];
   $('#q').addEventListener('input', debounce(e => { f.q = e.target.value; render({ animate: true }); }, 160));
   $('#sort').addEventListener('change', e => { f.sort = e.target.value; render({ animate: true }); });
