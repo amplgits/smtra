@@ -695,8 +695,9 @@ html.hero-off .hero { display: none; }
 .card.sc[data-status="checked"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, var(--keep-soft), transparent 70%); }
 .card.sc[data-status="remove"] { background: linear-gradient(150deg, var(--card-a), var(--card-b)), linear-gradient(150deg, var(--rem-soft), transparent 70%); }
 .deck .card.sc { position: relative; display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 18px 18px 16px; border-radius: 28px; box-shadow: var(--sh-3);
-  min-height: calc(100vh - 120px); min-height: calc(100dvh - 120px); }   /* fills the screen; taller content simply makes the page longer */
-.deck .dk-shell .card.sc { position: absolute; inset: 0; min-height: 0; }
+  height: var(--deck-h, calc(100dvh - 110px)); }   /* exactly one screen under the top bar: the card never needs scrolling */
+.deck .dk-shell .card.sc { position: absolute; inset: 0; height: auto; }
+@media (max-height: 720px) { .deck .card.sc { gap: 8px; padding: 14px 16px 12px; } .deck .head .badges { margin-bottom: 4px; } .deck .head .facts { margin-top: 6px; gap: 4px; } .deck .head .title { font-size: 17px; -webkit-line-clamp: 2; } }
 .head { flex: none; padding-right: 52px; }
 .head .badges { margin-bottom: 6px; }
 .head .title { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
@@ -704,11 +705,21 @@ html.hero-off .hero { display: none; }
 .head .facts { margin-top: 10px; gap: 6px; }
 .deck .more, .detail-host .more { display: flex; flex-direction: column; transition: none; }
 .deck .more-inner, .detail-host .more-inner { display: flex; flex-direction: column; flex: 1; min-height: 0; opacity: 1; transition: none; overflow: visible; }
-.deck .more { flex: 1 0 auto; min-height: 0; }
-.deck .more-inner { overflow: visible; }
+.deck .more { flex: 1 1 0; min-height: 0; }
+.deck .more-inner { overflow: hidden; }
 .deck .mtabs { flex: none; margin-top: 0; }
-.deck .pane { flex: 1 0 auto; overflow: visible; }   /* no inner scrolling: everything is visible, the page scrolls */
+.deck .pane { flex: 1 1 0; min-height: 0; overflow: hidden; }   /* fitDeck() makes the content fit, so this never scrolls */
 .deck .pane[hidden] { display: none; }
+.deck .card.fit-scroll .pane-details { overflow-y: auto; overscroll-behavior: contain; }   /* last resort on a very short screen */
+.deck .pane-details .kv { zoom: var(--fit, 1); }
+.deck .card.fit-dup .row[data-dup] { display: none; }   /* start / due / category / assignee are already in the card head */
+.deck .card.fit-clamp .v[data-long] { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: var(--cl, none); }
+.deck .v[data-long].clamp { -webkit-line-clamp: var(--cl, none); }
+.deck .kv .linkbtn[data-act="more"] { display: none; }
+.deck .fulltext { margin-top: 2px; }
+.deck .pane-remarks:not([hidden]) { display: flex; flex-direction: column; }
+.deck .pane-remarks .compose { flex: none; }
+.deck .pane-remarks .remarks { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; padding-bottom: 4px; }   /* only the remark history can scroll, when there are many remarks */
 .deck .actions { flex: none; margin-top: 0; }
 .cell.dk-popup { animation: none; }
 .card.sc.popup { box-shadow: var(--sh-2); }
@@ -896,6 +907,17 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   100% { opacity: 0; transform: translateY(-44px) scale(.9); }
 }
 @media (prefers-reduced-motion: reduce) { .thumbfx { animation: none !important; } }
+
+/* ---------- Full text pop-up ---------- */
+.textbody { display: grid; gap: 14px; max-height: 70dvh; overflow-y: auto; padding: 4px 2px; }
+.textbody .tx-title { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.textbody .kv .v { font-size: 14.5px; line-height: 1.5; }
+
+/* In the deck the messages ("Moved to Checked" + Undo) appear at the top, so they never cover the buttons of the next card */
+html[data-view="deck"] #toasts { top: calc(var(--topbar-h, 74px) + 22px); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: min(380px, calc(100vw - 20px)); }
+@media (max-width: 640px) { html[data-view="deck"] #toasts { left: 50%; right: auto; bottom: auto; width: calc(100vw - 20px); } }
+html[data-view="deck"] #toasts .toast { pointer-events: none; }   /* a message over the card head must not block swiping / tapping the card ... */
+html[data-view="deck"] #toasts .toast button { pointer-events: auto; }   /* ... only its Undo button is clickable */
 </style>
 </head>
 <body>
@@ -1103,6 +1125,14 @@ html.lite[data-theme="dark"] { background: linear-gradient(135deg, #060917 0%, #
   <div class="sheet" style="max-width:660px;margin:auto;padding:14px">
     <div class="sheet-head"><h2>Task details</h2><button class="btn xbtn" id="detailClose" type="button" aria-label="Close"><span class="ico" data-i="close"></span></button></div>
     <ul class="detail-host" id="detailHost"></ul>
+  </div>
+</dialog>
+
+<!-- Full text of a long description / remark (the card shortens it when the screen is small) -->
+<dialog id="textDlg" aria-label="Full text">
+  <div class="sheet" style="max-width:620px;margin:auto;padding:16px">
+    <div class="sheet-head"><h2>Full text</h2><button class="btn xbtn" id="textClose" type="button" aria-label="Close"><span class="ico" data-i="close"></span></button></div>
+    <div id="textBody" class="textbody"></div>
   </div>
 </dialog>
 
@@ -1765,7 +1795,7 @@ function render({ animate = true } = {}) {
   const hide = updateState();
   $('#deckWrap').hidden = v !== 'deck' || hide; wrap.hidden = v !== 'grid' || hide; $('#calWrap').hidden = v !== 'calendar' || hide;
   if (!hide) {
-    if (v === 'deck') renderDeck();
+    if (v === 'deck') { renderDeck(); if (animate && !document.activeElement.closest('input, textarea, select, .filters')) requestAnimationFrame(alignDeck); }
     else if (v === 'calendar') paintCalendar();
     else {
       renderChunk();
@@ -1861,7 +1891,7 @@ function textVal(text) { const s = String(text == null ? '' : text).trim(); retu
 function clampVal(text) {
   const s = String(text == null ? '' : text).trim();
   if (!s) return textVal('');
-  const wrap = h('div'), v = h('div', { class: 'v clamp', text: s });
+  const wrap = h('div'), v = h('div', { class: 'v clamp', text: s, dataset: { long: '1' } });
   wrap.append(v);
   if (s.length > 260 || s.split('\n').length > 5) wrap.append(h('button', { class: 'linkbtn', type: 'button', dataset: { act: 'more' }, text: 'Show more', 'aria-expanded': 'false' }));
   else v.classList.remove('clamp');
@@ -1895,11 +1925,12 @@ function buildMore(t, tab) {
       h('div', { class: 'row two' }, kvRow('Task Stage', t.stage && String(t.stage).trim() ? h('div', null, chipFor(stageKind(t.stage), String(t.stage).trim())) : textVal('')),
         kvRow('Priority', t.priority && String(t.priority).trim() ? h('div', null, chipFor(prioKind(t.priority), String(t.priority).trim())) : textVal(''))),
       kvRow('Description', clampVal(t.description)),
-      h('div', { class: 'row two' }, kvRow('Start Date', textVal(isoToDMY(t.startISO) || t.startDate)), kvRow('Due Date', textVal(isoToDMY(t.dueISO) || t.dueDate))),
-      h('div', { class: 'row two' }, kvRow('Category', textVal(t.category)), kvRow('Assign To', textVal(t.assignTo))),
+      h('div', { class: 'row two', dataset: { dup: '1' } }, kvRow('Start Date', textVal(isoToDMY(t.startISO) || t.startDate)), kvRow('Due Date', textVal(isoToDMY(t.dueISO) || t.dueDate))),
+      h('div', { class: 'row two', dataset: { dup: '1' } }, kvRow('Category', textVal(t.category)), kvRow('Assign To', textVal(t.assignTo))),
       h('div', { class: 'row two' }, kvRow('Coordinator', textVal(t.coordinator)), kvRow('Meeting No', t.meetingNo && String(t.meetingNo).trim() ? h('div', null, chipFor('', String(t.meetingNo).trim())) : textVal(''))),
       kvRow('Last Remarks', clampVal(t.lastRemarks)),
-      ...extraCols.map(c => kvRow(c.header, clampVal((t.extra || {})[c.key])))));
+      ...extraCols.map(c => kvRow(c.header, clampVal((t.extra || {})[c.key])))),
+    h('button', { class: 'linkbtn fulltext', type: 'button', hidden: true, dataset: { act: 'fulltext' }, text: 'Read full text' }));
 
   const remarksPane = h('div', { class: 'pane pane-remarks', role: 'tabpanel', hidden: tab !== 'remarks' ? true : null },
     h('div', { class: 'compose' },
@@ -1969,6 +2000,7 @@ function patchCard(t) {
   $('.badges', card).replaceChildren(...badgesFor(t));
   const orb = $('.orbit', card); orb.title = statusLabel(s); orb.replaceChildren(ico(statusIcon(s)));
   $('.actions', card).replaceWith(buildActions(t, li.classList.contains('dk-deck') ? 'deck' : 'popup'));
+  if (li.classList.contains('dk-deck')) fitDeckSoon();
   const rc = $('.rc', card); if (rc && String(rc.textContent) !== String(t.smRemarkCount || 0)) { rc.textContent = t.smRemarkCount || 0; rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump'); }
 }
 
@@ -1983,6 +2015,7 @@ function bindCardEvents(root) {
       case 'check': case 'uncheck': case 'restore': case 'remove': case 'delete': inDeck ? deckAct(id, a.dataset.act) : userAct(id, a.dataset.act, a); break;
       case 'later': deckAct(id, 'later'); break;
       case 'tab': setTab(id, a.dataset.tab); break;
+      case 'fulltext': openFullText(id); break;
       case 'addRemark': addRemark(id); break;
       case 'retryRemarks': loadRemarks(id, true); break;
       case 'more': { const open = a.getAttribute('aria-expanded') === 'true'; $('.v', a.parentElement).classList.toggle('clamp', open); a.setAttribute('aria-expanded', String(!open)); a.textContent = open ? 'Show more' : 'Show less'; break; }
@@ -2007,6 +2040,7 @@ function setTab(id, tab) {
   $$('.mtabs button', card).forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   $('.pane-details', card).hidden = tab !== 'details'; $('.pane-remarks', card).hidden = tab !== 'remarks';
   if (tab === 'remarks') { paintRemarks(id); if (!S.remarks.has(id)) loadRemarks(id); if (CAN_HOVER.matches) $('textarea', card).focus({ preventScroll: true }); }
+  else fitDeckSoon();
 }
 
 /* --- deck view: one big card at a time, swipe it away --- */
@@ -2037,7 +2071,7 @@ function renderDeck() {
     box.append(li);
     if (i === 0) { S.cardEls.set(t.id, li); li.classList.add('enter'); attachSwipe(li, t.id); }
   }
-  paintDeckInfo();
+  paintDeckInfo(); setDeckSize(); fitDeckSoon();
 }
 function paintDeckInfo() {
   const n = S.list.length, top = S.list[0], left = top && leftAction(top) === 'delete' ? 'Delete permanently' : 'Remove from Smart Office';
@@ -2054,11 +2088,50 @@ function flyOut(li, dir, done) {
   li.style.opacity = '0';
   setTimeout(done, 300);
 }
-/** After a card has gone, bring the top of the deck back into sight (the page is scrolled, the card itself never scrolls). */
-function deckIntoView() {
-  const w = $('#deckWrap'); if (S.view !== 'deck' || w.hidden) return;
-  const y = w.getBoundingClientRect().top;
-  if (y < 70) scrollTo({ top: Math.max(0, scrollY + y - 96), behavior: LITE || RM.matches ? 'instant' : 'smooth' });
+/* --- the deck card is always exactly one screen tall (below the sticky top bar) and its content is fitted inside it,
+ *     so nothing has to be scrolled to reach the details or the buttons. --- */
+function deckMetrics() {
+  const tb = $('.topbar'), below = tb.offsetHeight + (parseFloat(getComputedStyle(tb).top) || 0);   // where the sticky top bar ends
+  return { top: Math.round(below + 8), h: Math.max(430, Math.round(innerHeight - below - 18)) };
+}
+function setDeckSize() { document.documentElement.style.setProperty('--deck-h', deckMetrics().h + 'px'); }
+/** Put the top card exactly under the top bar, so the whole card is on screen. */
+function alignDeck() {
+  const w = $('#deckWrap'), box = $('#deck'); if (S.view !== 'deck' || w.hidden || !box.firstElementChild) return;
+  setDeckSize();
+  const y = box.getBoundingClientRect().top - deckMetrics().top;
+  if (Math.abs(y) > 3) scrollTo({ top: Math.max(0, scrollY + y), behavior: LITE || RM.matches ? 'instant' : 'smooth' });
+}
+/** Fit steps, tried in order until the details stop overflowing: smaller type, hide the facts that the card head already shows, shorten long texts. */
+const FIT_STEPS = [
+  { z: 1, dup: 0, cl: 0 }, { z: .94, dup: 0, cl: 0 }, { z: 1, dup: 1, cl: 0 }, { z: .94, dup: 1, cl: 0 },
+  { z: .94, dup: 1, cl: 10 }, { z: .9, dup: 1, cl: 7 }, { z: .86, dup: 1, cl: 5 }, { z: .82, dup: 1, cl: 4 }, { z: .8, dup: 1, cl: 3 }, { z: .78, dup: 1, cl: 2 }];
+function fitDeck() {
+  const li = $('#deck .dk-deck'); if (!li || S.view !== 'deck' || $('#deckWrap').hidden) return;
+  const card = $('.card', li), pane = $('.pane-details', card); if (!pane || pane.hidden) return;
+  setDeckSize();
+  const btn = $('.fulltext', pane), longs = $$('.v[data-long]', pane);
+  card.classList.remove('fit-scroll');
+  let ok = false;
+  for (const st of FIT_STEPS) {
+    card.style.setProperty('--fit', st.z); card.style.setProperty('--cl', st.cl || 'none');
+    card.classList.toggle('fit-dup', !!st.dup); card.classList.toggle('fit-clamp', !!st.cl);
+    btn.hidden = !st.cl;
+    if (pane.scrollHeight <= pane.clientHeight + 1) { ok = true; break; }
+  }
+  if (!ok) card.classList.add('fit-scroll');   // only on a very short screen: the details scroll inside the card as a last resort
+  btn.hidden = !longs.some(v => v.scrollHeight > v.clientHeight + 1);
+}
+let fitRaf = 0;
+function fitDeckSoon() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitDeck); }
+/** Full Description / Last Remarks of the top card, for when the card had to shorten them. */
+function openFullText(id) {
+  const t = S.tasks.get(id); if (!t) return;
+  const cols = asArray(S.meta.columns).filter(c => c && c.key && c.key.startsWith('x_'));
+  const rows = [['Description', t.description], ['Last Remarks', t.lastRemarks], ...cols.map(c => [c.header, (t.extra || {})[c.key]])].filter(x => String(x[1] == null ? '' : x[1]).trim());
+  const body = $('#textBody'); body.replaceChildren(h('h3', { class: 'tx-title', text: trimOr(t.name, 'Untitled task') }),
+    ...rows.map(([k, v]) => h('div', { class: 'kv' }, h('div', { class: 'row' }, h('div', { class: 'k', text: k }), h('div', { class: 'v', text: String(v).trim() })))));
+  const d = $('#textDlg'); if (!d.open) d.showModal();
 }
 /** action: 'later' (card goes to the back of the deck) · 'check' / 'uncheck' / 'restore' (status moves) · 'remove' / 'delete' (ask for confirmation first). */
 async function deckAct(id, action) {
@@ -2079,7 +2152,7 @@ async function deckAct(id, action) {
   if (action === 'delete') {
     const [ok] = await Promise.all([deleteTask(id), fly()]);
     deckBusy = false;
-    render({ animate: false }); deckIntoView();
+    render({ animate: false }); alignDeck();
     if (ok) toast({ kind: 'ok', title: 'Task deleted permanently', text: cut(t.name, 70), ms: 4500 });
     return;
   }
@@ -2092,7 +2165,7 @@ async function deckAct(id, action) {
     if (setStatus(id, 'remove', null, { quiet: true }))
       toast({ kind: 'ok', title: 'Moved to Remove from Smart Office', text: cut(t.name, 70), ms: 6000, action: { label: 'Undo', fn: () => setStatus(id, prev) } });
   }
-  render({ animate: false }); deckIntoView();
+  render({ animate: false }); alignDeck();
 }
 
 function attachSwipe(li, id) {
@@ -2271,6 +2344,7 @@ function initTable() {
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 }
 function paintViewToggle() {
+  document.documentElement.dataset.view = S.view;
   $$('#viewToggle button').forEach(b => { const on = b.dataset.view === S.view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
 function setView(v) {
@@ -2279,7 +2353,7 @@ function setView(v) {
   if (upEl('detailDlg').open) upEl('detailDlg').close();
   paintViewToggle(); render({ animate: true });
   const el = v === 'deck' ? $('#deckWrap') : v === 'grid' ? $('#tblWrap') : $('#calWrap'), r = el.getBoundingClientRect();
-  if (!el.hidden && (r.top > innerHeight * .55 || r.top < 0)) scrollTo({ top: Math.max(0, scrollY + r.top - 96), behavior: LITE ? 'instant' : 'smooth' });   // bring the new view into sight
+  if (v !== 'deck' && !el.hidden && (r.top > innerHeight * .55 || r.top < 0)) scrollTo({ top: Math.max(0, scrollY + r.top - 96), behavior: LITE ? 'instant' : 'smooth' });   // bring the new view into sight
 }
 
 /* ===== 9b. CONFIRM POP-UPS ================================================
@@ -2906,6 +2980,8 @@ async function boot() {
   const t0 = performance.now();
   S.backMax = Math.max(0, ...S.back.values());
   syncMode(); addEventListener('resize', debounce(syncMode, 150));
+  addEventListener('resize', debounce(() => { setDeckSize(); fitDeckSoon(); }, 120)); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDeckSoon);
+  { const td = $('#textDlg'); $('#textClose').addEventListener('click', () => td.close()); td.addEventListener('click', e => { if (e.target === td) td.close(); }); }
   hydrateIcons(); renderLogos();
   applyTheme(isDark() ? 'dark' : 'light');
   initFilters(); initGrid(); initUpload();

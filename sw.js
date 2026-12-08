@@ -3,7 +3,7 @@
  * Caches the app shell + libraries so the app opens instantly and still opens offline.
  * NEVER caches the Apps Script API (cross-origin POSTs go straight to the network).
  * After you change index.html, bump CACHE (v2 -> v3 ...) so phones pick up the new version. */
-const CACHE = 'smart-tracker-shell-v13';
+const CACHE = 'smart-tracker-shell-v14';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
